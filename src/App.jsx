@@ -1,4 +1,4 @@
-﻿// src/App.jsx
+// src/App.jsx
 import React, { useState, useEffect } from 'react';
 import html2pdf from 'html2pdf.js';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, Reorder } from 'framer-motion';
@@ -14,7 +14,7 @@ import {
   Wifi, Star, Smartphone, Database, Car, Copy, CheckCircle, Package, Share2,
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
-  CheckCircle2, Circle, GitCommit, Scissors, Plug
+  CheckCircle2, Circle, GitCommit, Scissors, Plug, PieChart
 } from 'lucide-react';
 
 const CATALOG = {
@@ -72,8 +72,9 @@ const defaultState = {
   clientSignoff: { name: '', date: '' },
   subnetIp: '192.168.1.10',
   subnetCidr: 24,
-  ohmData: { v: '12', i: '1', r: '', p: '' }, // NEW: Ohm's Law
-  fiberData: { length: 1, connectors: 2, splices: 0 } // NEW: Fiber Loss
+  ohmData: { v: '12', i: '1', r: '', p: '' },
+  fiberData: { length: 1, connectors: 2, splices: 0 },
+  conduitData: { cableType: 'cat6', quantity: 10 } // NEW: Conduit Fill
 };
 
 const TiltCard = ({ children, className, onClick }) => {
@@ -276,7 +277,6 @@ export default function App() {
   };
   const subnetResult = calculateSubnet(appData.subnetIp || '192.168.1.10', appData.subnetCidr ?? 24);
 
-  // Ohm's Law Logic
   const updateOhm = (field, value) => {
     let data = { ...appData.ohmData, [field]: value };
     const numV = parseFloat(data.v), numI = parseFloat(data.i), numR = parseFloat(data.r), numP = parseFloat(data.p);
@@ -293,10 +293,30 @@ export default function App() {
     updateData('ohmData', data);
   };
 
-  // Fiber Loss Logic (Standard SMF 1310nm: 0.35dB/km, 0.3dB/connector, 0.1dB/splice)
   const fiberLoss = ((appData.fiberData?.length || 0) * 0.35) + ((appData.fiberData?.connectors || 0) * 0.3) + ((appData.fiberData?.splices || 0) * 0.1);
 
-  // Pinout Data
+  // Conduit Fill Logic (NEC 40% fill rule)
+  const cableAreas = {
+    cat6: Math.PI * Math.pow(6.1 / 2, 2),   // ~29.22 mm²
+    cat6a: Math.PI * Math.pow(7.5 / 2, 2),  // ~44.18 mm²
+    rg59: Math.PI * Math.pow(6.1 / 2, 2),   // ~29.22 mm²
+    fiber: Math.PI * Math.pow(3.0 / 2, 2),  // ~7.07 mm²
+  };
+  
+  const getConduitSize = () => {
+    const qty = appData.conduitData?.quantity || 1;
+    const type = appData.conduitData?.cableType || 'cat6';
+    const totalArea = (cableAreas[type] || cableAreas.cat6) * qty;
+    const reqArea = totalArea / 0.4; // 40% max fill
+    const reqDiameter = Math.sqrt((reqArea * 4) / Math.PI);
+    
+    const stdSizes = [16, 20, 25, 32, 40, 50, 63];
+    const recSize = stdSizes.find(s => s >= reqDiameter) || '>63';
+    
+    return { totalArea, reqDiameter, recSize };
+  };
+  const conduitCalc = getConduitSize();
+
   const pinoutT568B = [
     { p: 1, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' },
     { p: 2, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
@@ -823,8 +843,33 @@ export default function App() {
                   </div>
                 </motion.div>
 
-                {/* Fiber Optic Loss Calculator */}
+                {/* NEW: Conduit Fill Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Layers className="w-5 h-5 text-amber-500" /> <span>Conduit Fill Calculator</span></h3>
+                  <div className="grid grid-cols-2 gap-2 mb-4">
+                    <div>
+                      <label className="text-xs">Cable Type</label>
+                      <select value={appData.conduitData?.cableType || 'cat6'} onChange={e => updateData('conduitData', {...appData.conduitData, cableType: e.target.value})} className={`w-full p-2 rounded ${bgInput}`}>
+                        <option value="cat6">Cat6 (~6.1mm)</option>
+                        <option value="cat6a">Cat6A (~7.5mm)</option>
+                        <option value="rg59">RG59 (~6.1mm)</option>
+                        <option value="fiber">Fiber (~3.0mm)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs">Quantity</label>
+                      <input type="number" min="1" value={appData.conduitData?.quantity || 1} onChange={e => updateData('conduitData', {...appData.conduitData, quantity: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`} />
+                    </div>
+                  </div>
+                  <div className={`p-4 rounded text-center ${isLight ? 'bg-amber-50' : 'bg-amber-900/20'}`}>
+                    <p className="text-xs text-gray-500 mb-1">Required Conduit Size (40% fill)</p>
+                    <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">{conduitCalc.recSize} mm</p>
+                    <p className="text-xs text-gray-500 mt-1">Total Cable Area: {conduitCalc.totalArea.toFixed(1)} mm²</p>
+                  </div>
+                </motion.div>
+
+                {/* Fiber Optic Loss Calculator */}
+                <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Scissors className="w-5 h-5 text-pink-500" /> <span>Fiber Loss Calculator</span></h3>
                   <div className="grid grid-cols-3 gap-2 mb-4">
                     <div><label className="text-xs">Length (km)</label><input type="number" step="0.1" value={appData.fiberData?.length || 0} onChange={e => updateData('fiberData', {...appData.fiberData, length: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`} /></div>
