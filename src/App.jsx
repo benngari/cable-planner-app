@@ -14,7 +14,7 @@ import {
   Wifi, Star, Smartphone, Database, Car, Copy, CheckCircle, Package, Share2,
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
-  CheckCircle2, Circle, GitCommit, Scissors, Plug, PieChart
+  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair
 } from 'lucide-react';
 
 const CATALOG = {
@@ -74,7 +74,8 @@ const defaultState = {
   subnetCidr: 24,
   ohmData: { v: '12', i: '1', r: '', p: '' },
   fiberData: { length: 1, connectors: 2, splices: 0 },
-  conduitData: { cableType: 'cat6', quantity: 10 } // NEW: Conduit Fill
+  conduitData: { cableType: 'cat6', quantity: 10 },
+  doriData: { distance: 10, resolution: '1080p', lens: '3.6' } // NEW: DORI Data
 };
 
 const TiltCard = ({ children, className, onClick }) => {
@@ -280,7 +281,6 @@ export default function App() {
   const updateOhm = (field, value) => {
     let data = { ...appData.ohmData, [field]: value };
     const numV = parseFloat(data.v), numI = parseFloat(data.i), numR = parseFloat(data.r), numP = parseFloat(data.p);
-    
     if (field === 'v' && !isNaN(numI)) { data.r = (numV / numI).toFixed(2); data.p = (numV * numI).toFixed(2); }
     else if (field === 'v' && !isNaN(numR)) { data.i = (numV / numR).toFixed(2); data.p = (numV * data.i).toFixed(2); }
     else if (field === 'i' && !isNaN(numV)) { data.r = (numV / numI).toFixed(2); data.p = (numV * numI).toFixed(2); }
@@ -289,53 +289,60 @@ export default function App() {
     else if (field === 'r' && !isNaN(numI)) { data.v = (numI * numR).toFixed(2); data.p = (data.v * numI).toFixed(2); }
     else if (field === 'p' && !isNaN(numV)) { data.i = (numP / numV).toFixed(2); data.r = (numV / data.i).toFixed(2); }
     else if (field === 'p' && !isNaN(numI)) { data.v = (numP / numI).toFixed(2); data.r = (data.v / numI).toFixed(2); }
-    
     updateData('ohmData', data);
   };
 
   const fiberLoss = ((appData.fiberData?.length || 0) * 0.35) + ((appData.fiberData?.connectors || 0) * 0.3) + ((appData.fiberData?.splices || 0) * 0.1);
 
-  // Conduit Fill Logic (NEC 40% fill rule)
-  const cableAreas = {
-    cat6: Math.PI * Math.pow(6.1 / 2, 2),   // ~29.22 mm²
-    cat6a: Math.PI * Math.pow(7.5 / 2, 2),  // ~44.18 mm²
-    rg59: Math.PI * Math.pow(6.1 / 2, 2),   // ~29.22 mm²
-    fiber: Math.PI * Math.pow(3.0 / 2, 2),  // ~7.07 mm²
-  };
-  
+  const cableAreas = { cat6: Math.PI * Math.pow(6.1 / 2, 2), cat6a: Math.PI * Math.pow(7.5 / 2, 2), rg59: Math.PI * Math.pow(6.1 / 2, 2), fiber: Math.PI * Math.pow(3.0 / 2, 2) };
   const getConduitSize = () => {
     const qty = appData.conduitData?.quantity || 1;
     const type = appData.conduitData?.cableType || 'cat6';
     const totalArea = (cableAreas[type] || cableAreas.cat6) * qty;
-    const reqArea = totalArea / 0.4; // 40% max fill
+    const reqArea = totalArea / 0.4;
     const reqDiameter = Math.sqrt((reqArea * 4) / Math.PI);
-    
     const stdSizes = [16, 20, 25, 32, 40, 50, 63];
     const recSize = stdSizes.find(s => s >= reqDiameter) || '>63';
-    
     return { totalArea, reqDiameter, recSize };
   };
   const conduitCalc = getConduitSize();
 
+  // NEW: DORI Calculator Logic
+  const getDORI = () => {
+    const distance = appData.doriData?.distance || 10;
+    const res = appData.doriData?.resolution || '1080p';
+    const lens = parseFloat(appData.doriData?.lens || '3.6');
+    
+    const pixels = res === '1080p' ? 1920 : res === '4MP' ? 2560 : 3840;
+    const sensorWidth = 5.6; // mm, standard 1/2.8" sensor
+    const fovRad = 2 * Math.atan(sensorWidth / (2 * lens));
+    const widthAtDistance = 2 * distance * Math.tan(fovRad / 2); // in meters
+    const ppm = pixels / widthAtDistance;
+    
+    let level = 'Monitor (Low)';
+    let color = 'text-gray-500';
+    let bg = 'bg-gray-100 dark:bg-gray-800';
+    
+    if (ppm >= 250) { level = 'Identify (Clear Face)'; color = 'text-green-600 dark:text-green-400'; bg = 'bg-green-50 dark:bg-green-900/20'; }
+    else if (ppm >= 125) { level = 'Recognize (Known Person)'; color = 'text-blue-600 dark:text-blue-400'; bg = 'bg-blue-50 dark:bg-blue-900/20'; }
+    else if (ppm >= 63) { level = 'Observe (Activity)'; color = 'text-yellow-600 dark:text-yellow-400'; bg = 'bg-yellow-50 dark:bg-yellow-900/20'; }
+    else if (ppm >= 25) { level = 'Detect (Presence)'; color = 'text-orange-600 dark:text-orange-400'; bg = 'bg-orange-50 dark:bg-orange-900/20'; }
+
+    return { ppm: ppm.toFixed(1), level, color, bg, width: widthAtDistance.toFixed(1) };
+  };
+  const doriResult = getDORI();
+
   const pinoutT568B = [
-    { p: 1, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' },
-    { p: 2, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
-    { p: 3, c: 'Green/White', bg: 'bg-green-200', text: 'text-green-900' },
-    { p: 4, c: 'Blue', bg: 'bg-blue-500', text: 'text-white' },
-    { p: 5, c: 'Blue/White', bg: 'bg-blue-200', text: 'text-blue-900' },
-    { p: 6, c: 'Green', bg: 'bg-green-500', text: 'text-white' },
-    { p: 7, c: 'Brown/White', bg: 'bg-amber-800', text: 'text-white' },
-    { p: 8, c: 'Brown', bg: 'bg-amber-900', text: 'text-white' }
+    { p: 1, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' }, { p: 2, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
+    { p: 3, c: 'Green/White', bg: 'bg-green-200', text: 'text-green-900' }, { p: 4, c: 'Blue', bg: 'bg-blue-500', text: 'text-white' },
+    { p: 5, c: 'Blue/White', bg: 'bg-blue-200', text: 'text-blue-900' }, { p: 6, c: 'Green', bg: 'bg-green-500', text: 'text-white' },
+    { p: 7, c: 'Brown/White', bg: 'bg-amber-800', text: 'text-white' }, { p: 8, c: 'Brown', bg: 'bg-amber-900', text: 'text-white' }
   ];
   const pinoutT568A = [
-    { p: 1, c: 'Green/White', bg: 'bg-green-200', text: 'text-green-900' },
-    { p: 2, c: 'Green', bg: 'bg-green-500', text: 'text-white' },
-    { p: 3, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' },
-    { p: 4, c: 'Blue', bg: 'bg-blue-500', text: 'text-white' },
-    { p: 5, c: 'Blue/White', bg: 'bg-blue-200', text: 'text-blue-900' },
-    { p: 6, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
-    { p: 7, c: 'Brown/White', bg: 'bg-amber-800', text: 'text-white' },
-    { p: 8, c: 'Brown', bg: 'bg-amber-900', text: 'text-white' }
+    { p: 1, c: 'Green/White', bg: 'bg-green-200', text: 'text-green-900' }, { p: 2, c: 'Green', bg: 'bg-green-500', text: 'text-white' },
+    { p: 3, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' }, { p: 4, c: 'Blue', bg: 'bg-blue-500', text: 'text-white' },
+    { p: 5, c: 'Blue/White', bg: 'bg-blue-200', text: 'text-blue-900' }, { p: 6, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
+    { p: 7, c: 'Brown/White', bg: 'bg-amber-800', text: 'text-white' }, { p: 8, c: 'Brown', bg: 'bg-amber-900', text: 'text-white' }
   ];
 
   const pageVariants = { initial: { opacity: 0, rotateY: -20, scale: 0.95 }, animate: { opacity: 1, rotateY: 0, scale: 1, transition: { type: 'spring', stiffness: 100, damping: 20 } }, exit: { opacity: 0, rotateY: 20, scale: 0.95, transition: { duration: 0.2 } } };
@@ -788,28 +795,39 @@ export default function App() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 
-                {/* Ohm's Law Calculator */}
+                {/* NEW: DORI Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
-                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Activity className="w-5 h-5 text-indigo-500" /> <span>Ohm's Law & Power Calculator</span></h3>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Crosshair className="w-5 h-5 text-rose-500" /> <span>CCTV Lens & DORI Calculator</span></h3>
+                  <div className="grid grid-cols-3 gap-4 mb-4">
                     <div>
-                      <label className="text-xs font-bold text-blue-600 dark:text-blue-400">Voltage (V)</label>
-                      <input type="number" value={appData.ohmData?.v || ''} onChange={e => updateOhm('v', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="12" />
+                      <label className="text-xs">Distance (m)</label>
+                      <input type="number" value={appData.doriData?.distance || 10} onChange={e => updateData('doriData', {...appData.doriData, distance: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`} />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-red-600 dark:text-red-400">Current (I)</label>
-                      <input type="number" value={appData.ohmData?.i || ''} onChange={e => updateOhm('i', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="1" />
+                      <label className="text-xs">Resolution</label>
+                      <select value={appData.doriData?.resolution || '1080p'} onChange={e => updateData('doriData', {...appData.doriData, resolution: e.target.value})} className={`w-full p-2 rounded ${bgInput}`}>
+                        <option value="1080p">2MP (1080p)</option>
+                        <option value="4MP">4MP (2K)</option>
+                        <option value="4K">8MP (4K)</option>
+                      </select>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-green-600 dark:text-green-400">Resistance (R)</label>
-                      <input type="number" value={appData.ohmData?.r || ''} onChange={e => updateOhm('r', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="Ω" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-yellow-600 dark:text-yellow-400">Power (P)</label>
-                      <input type="number" value={appData.ohmData?.p || ''} onChange={e => updateOhm('p', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="Watts" />
+                      <label className="text-xs">Lens</label>
+                      <select value={appData.doriData?.lens || '3.6'} onChange={e => updateData('doriData', {...appData.doriData, lens: e.target.value})} className={`w-full p-2 rounded ${bgInput}`}>
+                        <option value="2.8">2.8 mm</option>
+                        <option value="3.6">3.6 mm</option>
+                        <option value="4">4.0 mm</option>
+                        <option value="6">6.0 mm</option>
+                        <option value="8">8.0 mm</option>
+                        <option value="12">12.0 mm</option>
+                      </select>
                     </div>
                   </div>
-                  <p className={`text-xs ${textMuted}`}>Enter any 2 values to automatically calculate the other 2.</p>
+                  <div className={`p-4 rounded-lg flex flex-col items-center justify-center text-center ${doriResult.bg} border border-gray-200 dark:border-gray-700`}>
+                    <p className="text-sm font-bold text-gray-500 mb-1">Image Width at {appData.doriData?.distance || 10}m: {doriResult.width}m</p>
+                    <p className={`text-3xl font-extrabold ${doriResult.color}`}>{doriResult.ppm} PPM</p>
+                    <p className={`text-sm font-bold mt-1 ${doriResult.color}`}>{doriResult.level}</p>
+                  </div>
                 </motion.div>
 
                 {/* T568 Pinout Guide */}
@@ -843,7 +861,31 @@ export default function App() {
                   </div>
                 </motion.div>
 
-                {/* NEW: Conduit Fill Calculator */}
+                {/* Ohm's Law Calculator */}
+                <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Activity className="w-5 h-5 text-indigo-500" /> <span>Ohm's Law & Power Calculator</span></h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    <div>
+                      <label className="text-xs font-bold text-blue-600 dark:text-blue-400">Voltage (V)</label>
+                      <input type="number" value={appData.ohmData?.v || ''} onChange={e => updateOhm('v', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="12" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-red-600 dark:text-red-400">Current (I)</label>
+                      <input type="number" value={appData.ohmData?.i || ''} onChange={e => updateOhm('i', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="1" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-green-600 dark:text-green-400">Resistance (R)</label>
+                      <input type="number" value={appData.ohmData?.r || ''} onChange={e => updateOhm('r', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="Ω" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-yellow-600 dark:text-yellow-400">Power (P)</label>
+                      <input type="number" value={appData.ohmData?.p || ''} onChange={e => updateOhm('p', e.target.value)} className={`w-full p-2 rounded font-mono font-bold text-lg border ${bgInput}`} placeholder="Watts" />
+                    </div>
+                  </div>
+                  <p className={`text-xs ${textMuted}`}>Enter any 2 values to automatically calculate the other 2.</p>
+                </motion.div>
+
+                {/* Conduit Fill Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Layers className="w-5 h-5 text-amber-500" /> <span>Conduit Fill Calculator</span></h3>
                   <div className="grid grid-cols-2 gap-2 mb-4">
