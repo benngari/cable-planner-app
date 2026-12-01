@@ -1,3 +1,4 @@
+﻿$jsxContent = @'
 // src/App.jsx
 import React, { useState, useEffect } from 'react';
 import html2pdf from 'html2pdf.js';
@@ -14,7 +15,7 @@ import {
   Wifi, Star, Smartphone, Database, Car, Copy, CheckCircle, Package, Share2,
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
-  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair
+  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, Wrench
 } from 'lucide-react';
 
 const CATALOG = {
@@ -27,7 +28,18 @@ const CATALOG = {
     ipDome: { name: 'IP Dome (PoE)', price: 4300, type: 'IP', shape: 'Dome', desc: 'High-res indoor/outdoor.' }
   },
   storage: { hdd500: { name: '500GB HDD', price: 3100 }, hdd1tb: { name: '1TB HDD', price: 5500 }, hdd2tb: { name: '2TB HDD', price: 9800 } },
-  accessories: { psu: { name: 'Power Supply', price: 1500 }, rg59: { name: 'RG59 Cable /m', price: 20 }, cat6: { name: 'Cat6 Cable /m', price: 65 }, connectors: { name: 'Connectors', price: 250 } },
+  accessories: { psu: { name: 'Power Supply (Central)', price: 1500 }, rg59: { name: 'RG59 Cable /m', price: 20 }, cat6: { name: 'Cat6 Cable /m', price: 65 }, connectors: { name: 'Connectors', price: 250 } },
+  materials: { // NEW: Materials & Consumables
+    screws: { name: 'Gypsum Screws (Box)', price: 500 },
+    plugs: { name: 'Wall Plugs (Pack)', price: 200 },
+    powerAdapter: { name: '12V Power Adapter', price: 500 },
+    junctionBox: { name: 'Junction Box', price: 150 },
+    trunking: { name: 'PVC Trunking (m)', price: 120 },
+    clips: { name: 'Cable Clips (Pack)', price: 100 },
+    tape: { name: 'Electrical Tape', price: 50 },
+    bncConnectors: { name: 'BNC Connectors (Pack)', price: 300 },
+    rj45Connectors: { name: 'RJ45 Connectors (Pack)', price: 400 }
+  },
   labor: { diy: { name: 'Supply Only', price: 0 }, basic: { name: 'Basic Install', price: 4500 } },
   cabling: { cat6Box: { name: 'Cat6 Box (305m)', price: 19500 }, keystone: { name: 'Keystone', price: 150 }, faceplate: { name: 'Faceplate', price: 200 }, patchPanel: { name: '24-Port Panel', price: 4500 }, patchCord: { name: 'Patch Cord', price: 450 }, laborPerDrop: { name: 'Labor Per Drop', price: 1500 } }
 };
@@ -60,6 +72,7 @@ const defaultChecklist = [
 const defaultState = {
   clientName: '', clientPhone: '',
   systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6',
+  selectedMaterials: { screws: 1, trunking: 10 }, // NEW: Material Quantities
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -75,7 +88,7 @@ const defaultState = {
   ohmData: { v: '12', i: '1', r: '', p: '' },
   fiberData: { length: 1, connectors: 2, splices: 0 },
   conduitData: { cableType: 'cat6', quantity: 10 },
-  doriData: { distance: 10, resolution: '1080p', lens: '3.6' } // NEW: DORI Data
+  doriData: { distance: 10, resolution: '1080p', lens: '3.6' }
 };
 
 const TiltCard = ({ children, className, onClick }) => {
@@ -163,6 +176,12 @@ export default function App() {
     updateData('hardwarePrices', { ...currentPrices, [category]: updatedCategory });
   };
 
+  const updateMaterialQty = (key, qty) => {
+    const newMats = { ...appData.selectedMaterials, [key]: Number(qty) };
+    if (newMats[key] <= 0) delete newMats[key];
+    updateData('selectedMaterials', newMats);
+  };
+
   const selectedCameraKey = `${appData.systemType === 'Analog' ? 'analog' : 'ip'}${appData.cameraShape}`;
   const isLight = theme === 'light';
   const isDark = theme === 'dark';
@@ -181,10 +200,17 @@ export default function App() {
   const storagePrice = getPrice('storage', appData.selectedStorage);
   const cablePrice = appData.cableLength * (appData.systemType === 'Analog' ? getPrice('accessories', 'rg59') : getPrice('accessories', 'cat6'));
   const accPrice = appData.systemType === 'Analog' ? (getPrice('accessories', 'psu') + getPrice('accessories', 'connectors')) : 0;
+  
+  // NEW: Materials Calculation
+  const materialsTotal = Object.entries(appData.selectedMaterials || {}).reduce((total, [key, qty]) => {
+    return total + (getPrice('materials', key) * qty);
+  }, 0);
+
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
   const transportTotal = Math.round(fuelCost + appData.transportFee);
-  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + laborPrice + transportTotal;
+  
+  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal;
   const balanceDue = totalCCTV - appData.depositPaid;
 
   const calculateCabling = () => {
@@ -307,27 +333,21 @@ export default function App() {
   };
   const conduitCalc = getConduitSize();
 
-  // NEW: DORI Calculator Logic
   const getDORI = () => {
     const distance = appData.doriData?.distance || 10;
     const res = appData.doriData?.resolution || '1080p';
     const lens = parseFloat(appData.doriData?.lens || '3.6');
-    
     const pixels = res === '1080p' ? 1920 : res === '4MP' ? 2560 : 3840;
-    const sensorWidth = 5.6; // mm, standard 1/2.8" sensor
+    const sensorWidth = 5.6;
     const fovRad = 2 * Math.atan(sensorWidth / (2 * lens));
-    const widthAtDistance = 2 * distance * Math.tan(fovRad / 2); // in meters
+    const widthAtDistance = 2 * distance * Math.tan(fovRad / 2);
     const ppm = pixels / widthAtDistance;
     
-    let level = 'Monitor (Low)';
-    let color = 'text-gray-500';
-    let bg = 'bg-gray-100 dark:bg-gray-800';
-    
+    let level = 'Monitor (Low)'; let color = 'text-gray-500'; let bg = 'bg-gray-100 dark:bg-gray-800';
     if (ppm >= 250) { level = 'Identify (Clear Face)'; color = 'text-green-600 dark:text-green-400'; bg = 'bg-green-50 dark:bg-green-900/20'; }
     else if (ppm >= 125) { level = 'Recognize (Known Person)'; color = 'text-blue-600 dark:text-blue-400'; bg = 'bg-blue-50 dark:bg-blue-900/20'; }
     else if (ppm >= 63) { level = 'Observe (Activity)'; color = 'text-yellow-600 dark:text-yellow-400'; bg = 'bg-yellow-50 dark:bg-yellow-900/20'; }
     else if (ppm >= 25) { level = 'Detect (Presence)'; color = 'text-orange-600 dark:text-orange-400'; bg = 'bg-orange-50 dark:bg-orange-900/20'; }
-
     return { ppm: ppm.toFixed(1), level, color, bg, width: widthAtDistance.toFixed(1) };
   };
   const doriResult = getDORI();
@@ -795,7 +815,6 @@ export default function App() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 
-                {/* NEW: DORI Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Crosshair className="w-5 h-5 text-rose-500" /> <span>CCTV Lens & DORI Calculator</span></h3>
                   <div className="grid grid-cols-3 gap-4 mb-4">
@@ -830,7 +849,6 @@ export default function App() {
                   </div>
                 </motion.div>
 
-                {/* T568 Pinout Guide */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-1`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><GitCommit className="w-5 h-5 text-orange-500" /> <span>RJ45 Pinout Guide</span></h3>
                   <div className="grid grid-cols-2 gap-4">
@@ -861,7 +879,6 @@ export default function App() {
                   </div>
                 </motion.div>
 
-                {/* Ohm's Law Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Activity className="w-5 h-5 text-indigo-500" /> <span>Ohm's Law & Power Calculator</span></h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
@@ -885,7 +902,6 @@ export default function App() {
                   <p className={`text-xs ${textMuted}`}>Enter any 2 values to automatically calculate the other 2.</p>
                 </motion.div>
 
-                {/* Conduit Fill Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Layers className="w-5 h-5 text-amber-500" /> <span>Conduit Fill Calculator</span></h3>
                   <div className="grid grid-cols-2 gap-2 mb-4">
@@ -910,7 +926,6 @@ export default function App() {
                   </div>
                 </motion.div>
 
-                {/* Fiber Optic Loss Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Scissors className="w-5 h-5 text-pink-500" /> <span>Fiber Loss Calculator</span></h3>
                   <div className="grid grid-cols-3 gap-2 mb-4">
@@ -924,7 +939,6 @@ export default function App() {
                   </div>
                 </motion.div>
 
-                {/* Subnet Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Globe className="w-5 h-5 text-indigo-500" /> <span>IPv4 Subnet Calculator</span></h3>
                   <div className="grid grid-cols-2 gap-4 mb-4">
@@ -944,7 +958,6 @@ export default function App() {
                   )}
                 </motion.div>
 
-                {/* Existing Tools */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Car className="w-5 h-5 text-red-500" /> <span>Fuel & Transport</span></h3>
                   <div className="grid grid-cols-2 gap-4 mb-4">
@@ -995,7 +1008,6 @@ export default function App() {
 
               </div>
 
-              {/* Cable Tester Guide */}
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className={`p-6 rounded-xl border mt-6 ${bgCard}`}>
                 <h3 className="text-lg font-bold mb-6 flex items-center space-x-2"><Terminal className="w-5 h-5 text-cyan-500" /> <span>Field Cable Tester & Tracer Guide</span></h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -1078,6 +1090,30 @@ export default function App() {
                   </div>
                 </div>
 
+                {/* NEW: Installation Materials Selection */}
+                <div className={`p-6 rounded-xl border ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Box className="w-5 h-5 text-amber-500" /> <span>Installation Materials & Consumables</span></h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {Object.entries(CATALOG.materials).map(([key, item]) => (
+                      <div key={key} className="flex justify-between items-center p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                        <div>
+                          <span className="text-sm font-medium">{item.name}</span>
+                          <p className="text-xs text-gray-500">{formatKES(getPrice('materials', key))}</p>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input 
+                            type="number" 
+                            min="0"
+                            value={appData.selectedMaterials?.[key] || 0} 
+                            onChange={(e) => updateMaterialQty(key, e.target.value)} 
+                            className={`w-16 p-1.5 text-center font-bold rounded border ${bgInput}`} 
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <div className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Eye className="w-5 h-5 text-purple-500" /> <span>Camera Coverage (FOV)</span></h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1106,6 +1142,9 @@ export default function App() {
                   <div className="flex justify-between"><span>Recorder:</span> <span className={textMain}>{formatKES(recorderPrice)}</span></div>
                   <div className="flex justify-between"><span>Storage:</span> <span className={textMain}>{formatKES(storagePrice)}</span></div>
                   <div className="flex justify-between"><span>Cables & Acc:</span> <span className={textMain}>{formatKES(cablePrice + accPrice)}</span></div>
+                  {materialsTotal > 0 && (
+                    <div className="flex justify-between"><span>Materials:</span> <span className={textMain}>{formatKES(materialsTotal)}</span></div>
+                  )}
                   <div className="flex justify-between"><span>Labor:</span> <span className={textMain}>{formatKES(laborPrice)}</span></div>
                   <div className="flex justify-between text-red-500"><span>Transport:</span> <span>{formatKES(transportTotal)}</span></div>
                 </div>
@@ -1148,6 +1187,7 @@ export default function App() {
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Cameras ({appData.quantity}x)</td><td style={{ textAlign: 'right' }}>{formatKES(camPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Recorder</td><td style={{ textAlign: 'right' }}>{formatKES(recorderPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Storage & Cables</td><td style={{ textAlign: 'right' }}>{formatKES(storagePrice + cablePrice + accPrice)}</td></tr>
+                      {materialsTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Materials</td><td style={{ textAlign: 'right' }}>{formatKES(materialsTotal)}</td></tr>}
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Labor</td><td style={{ textAlign: 'right' }}>{formatKES(laborPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Transport & Logistics</td><td style={{ textAlign: 'right' }}>{formatKES(transportTotal)}</td></tr>
                     </tbody>
@@ -1190,6 +1230,7 @@ export default function App() {
                       <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span><strong>{appData.quantity}x</strong> HD Cameras</span></li>
                       <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Mobile Phone Access</span></li>
                       <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Professional Installation</span></li>
+                      {materialsTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>All Materials & Consumables Included</span></li>}
                     </ul>
                   </div>
                   <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col justify-center items-center text-center">
@@ -1222,3 +1263,7 @@ export default function App() {
     </div>
   );
 }
+'@
+
+Set-Content -Path "src\App.jsx" -Value $jsxContent -Encoding utf8
+Write-Host "App.jsx updated successfully with Materials & Consumables!" -ForegroundColor Green
