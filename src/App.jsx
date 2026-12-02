@@ -1,4 +1,3 @@
-﻿$jsxContent = @'
 // src/App.jsx
 import React, { useState, useEffect } from 'react';
 import html2pdf from 'html2pdf.js';
@@ -15,7 +14,7 @@ import {
   Wifi, Star, Smartphone, Database, Car, Copy, CheckCircle, Package, Share2,
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
-  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, Wrench
+  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, Ruler
 } from 'lucide-react';
 
 const CATALOG = {
@@ -29,16 +28,22 @@ const CATALOG = {
   },
   storage: { hdd500: { name: '500GB HDD', price: 3100 }, hdd1tb: { name: '1TB HDD', price: 5500 }, hdd2tb: { name: '2TB HDD', price: 9800 } },
   accessories: { psu: { name: 'Power Supply (Central)', price: 1500 }, rg59: { name: 'RG59 Cable /m', price: 20 }, cat6: { name: 'Cat6 Cable /m', price: 65 }, connectors: { name: 'Connectors', price: 250 } },
-  materials: { // NEW: Materials & Consumables
+  materials: { 
     screws: { name: 'Gypsum Screws (Box)', price: 500 },
     plugs: { name: 'Wall Plugs (Pack)', price: 200 },
     powerAdapter: { name: '12V Power Adapter', price: 500 },
     junctionBox: { name: 'Junction Box', price: 150 },
     trunking: { name: 'PVC Trunking (m)', price: 120 },
+    conduit: { name: 'PVC Conduit (m)', price: 100 }, 
+    flexConduit: { name: 'Flexible Conduit (m)', price: 80 }, 
     clips: { name: 'Cable Clips (Pack)', price: 100 },
+    zipTies: { name: 'Cable Ties / Zip Ties (Pack)', price: 150 }, 
     tape: { name: 'Electrical Tape', price: 50 },
     bncConnectors: { name: 'BNC Connectors (Pack)', price: 300 },
-    rj45Connectors: { name: 'RJ45 Connectors (Pack)', price: 400 }
+    rj45Connectors: { name: 'RJ45 Connectors (Pack)', price: 400 },
+    tapeMeasure: { name: 'Tape Measure (5m)', price: 400 }, 
+    drillBits: { name: 'Masonry Drill Bits (Set)', price: 600 }, 
+    grommets: { name: 'Cable Grommets (Pack)', price: 150 } 
   },
   labor: { diy: { name: 'Supply Only', price: 0 }, basic: { name: 'Basic Install', price: 4500 } },
   cabling: { cat6Box: { name: 'Cat6 Box (305m)', price: 19500 }, keystone: { name: 'Keystone', price: 150 }, faceplate: { name: 'Faceplate', price: 200 }, patchPanel: { name: '24-Port Panel', price: 4500 }, patchCord: { name: 'Patch Cord', price: 450 }, laborPerDrop: { name: 'Labor Per Drop', price: 1500 } }
@@ -72,7 +77,7 @@ const defaultChecklist = [
 const defaultState = {
   clientName: '', clientPhone: '',
   systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6',
-  selectedMaterials: { screws: 1, trunking: 10 }, // NEW: Material Quantities
+  selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, // Default materials
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -201,7 +206,6 @@ export default function App() {
   const cablePrice = appData.cableLength * (appData.systemType === 'Analog' ? getPrice('accessories', 'rg59') : getPrice('accessories', 'cat6'));
   const accPrice = appData.systemType === 'Analog' ? (getPrice('accessories', 'psu') + getPrice('accessories', 'connectors')) : 0;
   
-  // NEW: Materials Calculation
   const materialsTotal = Object.entries(appData.selectedMaterials || {}).reduce((total, [key, qty]) => {
     return total + (getPrice('materials', key) * qty);
   }, 0);
@@ -1090,7 +1094,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* NEW: Installation Materials Selection */}
                 <div className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Box className="w-5 h-5 text-amber-500" /> <span>Installation Materials & Consumables</span></h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1263,7 +1266,3 @@ export default function App() {
     </div>
   );
 }
-'@
-
-Set-Content -Path "src\App.jsx" -Value $jsxContent -Encoding utf8
-Write-Host "App.jsx updated successfully with Materials & Consumables!" -ForegroundColor Green
