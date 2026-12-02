@@ -14,7 +14,7 @@ import {
   Wifi, Star, Smartphone, Database, Car, Copy, CheckCircle, Package, Share2,
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
-  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, Ruler
+  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, Battery, BatteryCharging
 } from 'lucide-react';
 
 const CATALOG = {
@@ -77,7 +77,7 @@ const defaultChecklist = [
 const defaultState = {
   clientName: '', clientPhone: '',
   systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6',
-  selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, // Default materials
+  selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, 
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -93,7 +93,8 @@ const defaultState = {
   ohmData: { v: '12', i: '1', r: '', p: '' },
   fiberData: { length: 1, connectors: 2, splices: 0 },
   conduitData: { cableType: 'cat6', quantity: 10 },
-  doriData: { distance: 10, resolution: '1080p', lens: '3.6' }
+  doriData: { distance: 10, resolution: '1080p', lens: '3.6' },
+  solarData: { load: 40, hours: 12, voltage: 12, dod: 0.5 } // NEW: Solar Data
 };
 
 const TiltCard = ({ children, className, onClick }) => {
@@ -355,6 +356,26 @@ export default function App() {
     return { ppm: ppm.toFixed(1), level, color, bg, width: widthAtDistance.toFixed(1) };
   };
   const doriResult = getDORI();
+
+  // NEW: Solar Calculator Logic
+  const getSolarRequirements = () => {
+    const load = appData.solarData?.load || 40;
+    const hours = appData.solarData?.hours || 12;
+    const voltage = appData.solarData?.voltage || 12;
+    const dod = appData.solarData?.dod || 0.5;
+    const efficiency = 0.85; // 85% inverter efficiency
+
+    const energyWh = load * hours;
+    const requiredAh = energyWh / (voltage * dod * efficiency);
+    const inverterVA = (load / 0.8) * 1.2; // 0.8 power factor, 20% safety margin
+
+    return {
+      requiredAh: Math.ceil(requiredAh),
+      inverterVA: Math.ceil(inverterVA / 100) * 100, // Round up to nearest 100VA
+      energyWh
+    };
+  };
+  const solarCalc = getSolarRequirements();
 
   const pinoutT568B = [
     { p: 1, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' }, { p: 2, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
@@ -819,37 +840,43 @@ export default function App() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 
+                {/* NEW: Solar & Battery Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
-                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Crosshair className="w-5 h-5 text-rose-500" /> <span>CCTV Lens & DORI Calculator</span></h3>
-                  <div className="grid grid-cols-3 gap-4 mb-4">
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><BatteryCharging className="w-5 h-5 text-green-500" /> <span>Solar & Battery Backup Calculator</span></h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                     <div>
-                      <label className="text-xs">Distance (m)</label>
-                      <input type="number" value={appData.doriData?.distance || 10} onChange={e => updateData('doriData', {...appData.doriData, distance: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`} />
+                      <label className="text-xs">Total Load (W)</label>
+                      <input type="number" value={appData.solarData?.load || 40} onChange={e => updateData('solarData', {...appData.solarData, load: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`} />
                     </div>
                     <div>
-                      <label className="text-xs">Resolution</label>
-                      <select value={appData.doriData?.resolution || '1080p'} onChange={e => updateData('doriData', {...appData.doriData, resolution: e.target.value})} className={`w-full p-2 rounded ${bgInput}`}>
-                        <option value="1080p">2MP (1080p)</option>
-                        <option value="4MP">4MP (2K)</option>
-                        <option value="4K">8MP (4K)</option>
+                      <label className="text-xs">Backup Time (hrs)</label>
+                      <input type="number" value={appData.solarData?.hours || 12} onChange={e => updateData('solarData', {...appData.solarData, hours: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`} />
+                    </div>
+                    <div>
+                      <label className="text-xs">System Voltage</label>
+                      <select value={appData.solarData?.voltage || 12} onChange={e => updateData('solarData', {...appData.solarData, voltage: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`}>
+                        <option value={12}>12V DC</option>
+                        <option value={24}>24V DC</option>
+                        <option value={48}>48V DC</option>
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs">Lens</label>
-                      <select value={appData.doriData?.lens || '3.6'} onChange={e => updateData('doriData', {...appData.doriData, lens: e.target.value})} className={`w-full p-2 rounded ${bgInput}`}>
-                        <option value="2.8">2.8 mm</option>
-                        <option value="3.6">3.6 mm</option>
-                        <option value="4">4.0 mm</option>
-                        <option value="6">6.0 mm</option>
-                        <option value="8">8.0 mm</option>
-                        <option value="12">12.0 mm</option>
+                      <label className="text-xs">Battery Type</label>
+                      <select value={appData.solarData?.dod || 0.5} onChange={e => updateData('solarData', {...appData.solarData, dod: Number(e.target.value)})} className={`w-full p-2 rounded ${bgInput}`}>
+                        <option value={0.5}>Lead Acid (50% DoD)</option>
+                        <option value={0.8}>Lithium (80% DoD)</option>
                       </select>
                     </div>
                   </div>
-                  <div className={`p-4 rounded-lg flex flex-col items-center justify-center text-center ${doriResult.bg} border border-gray-200 dark:border-gray-700`}>
-                    <p className="text-sm font-bold text-gray-500 mb-1">Image Width at {appData.doriData?.distance || 10}m: {doriResult.width}m</p>
-                    <p className={`text-3xl font-extrabold ${doriResult.color}`}>{doriResult.ppm} PPM</p>
-                    <p className={`text-sm font-bold mt-1 ${doriResult.color}`}>{doriResult.level}</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-green-50' : 'bg-green-900/20'}`}>
+                      <p className="text-xs text-gray-500 mb-1">Required Battery Capacity</p>
+                      <p className="text-3xl font-extrabold text-green-600 dark:text-green-400">{solarCalc.requiredAh} Ah</p>
+                    </div>
+                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-blue-50' : 'bg-blue-900/20'}`}>
+                      <p className="text-xs text-gray-500 mb-1">Recommended Inverter</p>
+                      <p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">{solarCalc.inverterVA} VA</p>
+                    </div>
                   </div>
                 </motion.div>
 
