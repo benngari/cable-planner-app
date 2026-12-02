@@ -14,7 +14,8 @@ import {
   Wifi, Star, Smartphone, Database, Car, Copy, CheckCircle, Package, Share2,
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
-  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, Battery, BatteryCharging
+  CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace
 } from 'lucide-react';
 
 const CATALOG = {
@@ -44,6 +45,20 @@ const CATALOG = {
     tapeMeasure: { name: 'Tape Measure (5m)', price: 400 }, 
     drillBits: { name: 'Masonry Drill Bits (Set)', price: 600 }, 
     grommets: { name: 'Cable Grommets (Pack)', price: 150 } 
+  },
+  accessControl: {
+    magLock: { name: '600lbs Magnetic Lock', price: 4500 },
+    strike: { name: 'Electric Strike', price: 3500 },
+    dropBolt: { name: 'Drop Bolt Lock', price: 5000 },
+    rfidReader: { name: 'RFID Card Reader', price: 3000 },
+    faceReader: { name: 'Face Recognition Terminal', price: 15000 },
+    fingerprint: { name: 'Fingerprint Reader', price: 8000 },
+    exitButton: { name: 'Push-to-Exit Button', price: 800 },
+    exitSensor: { name: 'Request-to-Exit Sensor', price: 2500 },
+    breakGlass: { name: 'Break Glass Emergency', price: 1200 },
+    psu12v: { name: '12V 5A Power Supply', price: 2500 },
+    singleDoorCtrl: { name: 'Single Door Controller', price: 6000 },
+    fourDoorCtrl: { name: '4-Door Controller', price: 18000 }
   },
   labor: { diy: { name: 'Supply Only', price: 0 }, basic: { name: 'Basic Install', price: 4500 } },
   cabling: { cat6Box: { name: 'Cat6 Box (305m)', price: 19500 }, keystone: { name: 'Keystone', price: 150 }, faceplate: { name: 'Faceplate', price: 200 }, patchPanel: { name: '24-Port Panel', price: 4500 }, patchCord: { name: 'Patch Cord', price: 450 }, laborPerDrop: { name: 'Labor Per Drop', price: 1500 } }
@@ -78,6 +93,7 @@ const defaultState = {
   clientName: '', clientPhone: '',
   systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6',
   selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, 
+  acData: { doors: 1, lock: 'magLock', entry: 'rfidReader', exit: 'exitButton', psu: 'psu12v', controller: 'singleDoorCtrl' },
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -94,7 +110,7 @@ const defaultState = {
   fiberData: { length: 1, connectors: 2, splices: 0 },
   conduitData: { cableType: 'cat6', quantity: 10 },
   doriData: { distance: 10, resolution: '1080p', lens: '3.6' },
-  solarData: { load: 40, hours: 12, voltage: 12, dod: 0.5 } // NEW: Solar Data
+  solarData: { load: 40, hours: 12, voltage: 12, dod: 0.5 }
 };
 
 const TiltCard = ({ children, className, onClick }) => {
@@ -211,11 +227,22 @@ export default function App() {
     return total + (getPrice('materials', key) * qty);
   }, 0);
 
+  // NEW: Access Control Calculation
+  const acDoors = appData.acData?.doors || 1;
+  const acLock = getPrice('accessControl', appData.acData?.lock || 'magLock');
+  const acEntry = getPrice('accessControl', appData.acData?.entry || 'rfidReader');
+  const acExit = getPrice('accessControl', appData.acData?.exit || 'exitButton');
+  const acPsu = getPrice('accessControl', appData.acData?.psu || 'psu12v');
+  const acCtrl = getPrice('accessControl', appData.acData?.controller || 'singleDoorCtrl');
+  
+  const acPerDoor = acLock + acEntry + acExit;
+  const acTotal = (acPerDoor * acDoors) + acPsu + acCtrl;
+
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
   const transportTotal = Math.round(fuelCost + appData.transportFee);
   
-  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal;
+  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal;
   const balanceDue = totalCCTV - appData.depositPaid;
 
   const calculateCabling = () => {
@@ -275,7 +302,7 @@ export default function App() {
       const fileName = `Quote_${appData.clientName || 'Client'}.pdf`;
       const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'CCTV Quotation', text: `Hello ${appData.clientName}, here is your quotation.` });
+        await navigator.share({ files: [file], title: 'Quotation', text: `Hello ${appData.clientName}, here is your quotation.` });
       } else {
         const url = URL.createObjectURL(pdfBlob);
         const a = document.createElement('a'); a.href = url; a.download = fileName; a.click(); URL.revokeObjectURL(url);
@@ -357,21 +384,20 @@ export default function App() {
   };
   const doriResult = getDORI();
 
-  // NEW: Solar Calculator Logic
   const getSolarRequirements = () => {
     const load = appData.solarData?.load || 40;
     const hours = appData.solarData?.hours || 12;
     const voltage = appData.solarData?.voltage || 12;
     const dod = appData.solarData?.dod || 0.5;
-    const efficiency = 0.85; // 85% inverter efficiency
+    const efficiency = 0.85; 
 
     const energyWh = load * hours;
     const requiredAh = energyWh / (voltage * dod * efficiency);
-    const inverterVA = (load / 0.8) * 1.2; // 0.8 power factor, 20% safety margin
+    const inverterVA = (load / 0.8) * 1.2; 
 
     return {
       requiredAh: Math.ceil(requiredAh),
-      inverterVA: Math.ceil(inverterVA / 100) * 100, // Round up to nearest 100VA
+      inverterVA: Math.ceil(inverterVA / 100) * 100, 
       energyWh
     };
   };
@@ -452,6 +478,11 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">CCTV Configurator</h3>
                 <p className={`text-xs ${textMuted}`}>Quote systems and calculate FOV.</p>
               </TiltCard>
+              <TiltCard onClick={() => setCurrentView('access-control')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
+                <DoorOpen className="w-8 h-8 text-emerald-500 mb-3" />
+                <h3 className="text-lg font-bold mb-1">Access Control</h3>
+                <p className={`text-xs ${textMuted}`}>Quote maglocks, readers & doors.</p>
+              </TiltCard>
               <TiltCard onClick={() => setCurrentView('cabling-planner')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
                 <Network className="w-8 h-8 text-blue-500 mb-3" />
                 <h3 className="text-lg font-bold mb-1">Cabling Planner</h3>
@@ -487,6 +518,97 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Hardware Prices</h3>
                 <p className={`text-xs ${textMuted}`}>Update costs & margins.</p>
               </TiltCard>
+            </motion.div>
+          )}
+
+          {currentView === 'access-control' && (
+            <motion.div key="access-control" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">Access Control Configurator</h2>
+                  <p className={textMuted}>Design and quote door access systems.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><DoorOpen className="w-5 h-5 text-emerald-500" /> <span>Door Hardware</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                      <div className="md:col-span-4">
+                        <label className="text-xs font-bold mb-1 block">Number of Doors</label>
+                        <input type="number" min="1" value={appData.acData.doors} onChange={e => updateData('acData', { ...appData.acData, doors: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="text-xs font-bold mb-1 flex items-center space-x-1"><Key className="w-3 h-3"/> Lock Type</label>
+                        <select value={appData.acData.lock} onChange={e => updateData('acData', { ...appData.acData, lock: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.accessControl).filter(([k]) => ['magLock','strike','dropBolt'].includes(k)).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 flex items-center space-x-1"><ScanFace className="w-3 h-3"/> Entry Reader</label>
+                        <select value={appData.acData.entry} onChange={e => updateData('acData', { ...appData.acData, entry: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.accessControl).filter(([k]) => ['rfidReader','faceReader','fingerprint'].includes(k)).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 flex items-center space-x-1"><Unlock className="w-3 h-3"/> Exit Method</label>
+                        <select value={appData.acData.exit} onChange={e => updateData('acData', { ...appData.acData, exit: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.accessControl).filter(([k]) => ['exitButton','exitSensor','breakGlass'].includes(k)).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Cpu className="w-5 h-5 text-blue-500" /> <span>System Hardware</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Power Supply</label>
+                        <select value={appData.acData.psu} onChange={e => updateData('acData', { ...appData.acData, psu: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.accessControl).filter(([k]) => ['psu12v'].includes(k)).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Controller Board</label>
+                        <select value={appData.acData.controller} onChange={e => updateData('acData', { ...appData.acData, controller: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.accessControl).filter(([k]) => ['singleDoorCtrl','fourDoorCtrl'].includes(k)).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><FileSpreadsheet className="w-5 h-5 text-green-500" /> <span>BOM Summary</span></h3>
+                  <div className={`space-y-2 text-sm ${textMuted}`}>
+                    <div className="flex justify-between"><span>{appData.acData.doors}x Door Hardware:</span> <span className={textMain}>{formatKES(acPerDoor * acDoors)}</span></div>
+                    <div className="flex justify-between"><span>Power Supply:</span> <span className={textMain}>{formatKES(acPsu)}</span></div>
+                    <div className="flex justify-between"><span>Controller:</span> <span className={textMain}>{formatKES(acCtrl)}</span></div>
+                  </div>
+                  <motion.div animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="mt-4 p-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
+                    <p className="text-sm opacity-80">Access Control Total</p>
+                    <p className="text-3xl font-bold">{formatKES(acTotal)}</p>
+                  </motion.div>
+                  <p className="text-xs text-center mt-4 text-gray-500">This total is automatically added to your Main Quote.</p>
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('cctv-planner')} className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-lg flex items-center justify-center space-x-2 hover:bg-blue-700"><Printer className="w-5 h-5" /> <span>Go to Main Quote</span></motion.button>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -840,7 +962,6 @@ export default function App() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 
-                {/* NEW: Solar & Battery Calculator */}
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><BatteryCharging className="w-5 h-5 text-green-500" /> <span>Solar & Battery Backup Calculator</span></h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
@@ -1175,6 +1296,9 @@ export default function App() {
                   {materialsTotal > 0 && (
                     <div className="flex justify-between"><span>Materials:</span> <span className={textMain}>{formatKES(materialsTotal)}</span></div>
                   )}
+                  {acTotal > 0 && (
+                    <div className="flex justify-between"><span>Access Control:</span> <span className={textMain}>{formatKES(acTotal)}</span></div>
+                  )}
                   <div className="flex justify-between"><span>Labor:</span> <span className={textMain}>{formatKES(laborPrice)}</span></div>
                   <div className="flex justify-between text-red-500"><span>Transport:</span> <span>{formatKES(transportTotal)}</span></div>
                 </div>
@@ -1218,6 +1342,7 @@ export default function App() {
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Recorder</td><td style={{ textAlign: 'right' }}>{formatKES(recorderPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Storage & Cables</td><td style={{ textAlign: 'right' }}>{formatKES(storagePrice + cablePrice + accPrice)}</td></tr>
                       {materialsTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Materials</td><td style={{ textAlign: 'right' }}>{formatKES(materialsTotal)}</td></tr>}
+                      {acTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Access Control System</td><td style={{ textAlign: 'right' }}>{formatKES(acTotal)}</td></tr>}
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Labor</td><td style={{ textAlign: 'right' }}>{formatKES(laborPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Transport & Logistics</td><td style={{ textAlign: 'right' }}>{formatKES(transportTotal)}</td></tr>
                     </tbody>
@@ -1261,6 +1386,7 @@ export default function App() {
                       <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Mobile Phone Access</span></li>
                       <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Professional Installation</span></li>
                       {materialsTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>All Materials & Consumables Included</span></li>}
+                      {acTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>{acDoors}x Access Controlled Doors</span></li>}
                     </ul>
                   </div>
                   <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col justify-center items-center text-center">
