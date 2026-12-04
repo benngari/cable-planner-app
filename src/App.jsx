@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell
 } from 'lucide-react';
 
 const CATALOG = {
@@ -60,6 +60,12 @@ const CATALOG = {
     singleDoorCtrl: { name: 'Single Door Controller', price: 6000 },
     fourDoorCtrl: { name: '4-Door Controller', price: 18000 }
   },
+  intercom: {
+    doorStation: { name: 'IP Villa Door Station', price: 12000 },
+    indoorMonitor: { name: '7" Indoor Monitor', price: 8500 },
+    powerSupply: { name: 'Intercom Power Supply', price: 2000 },
+    lock: { name: 'Electric Strike Lock', price: 3500 }
+  },
   labor: { diy: { name: 'Supply Only', price: 0 }, basic: { name: 'Basic Install', price: 4500 } },
   cabling: { cat6Box: { name: 'Cat6 Box (305m)', price: 19500 }, keystone: { name: 'Keystone', price: 150 }, faceplate: { name: 'Faceplate', price: 200 }, patchPanel: { name: '24-Port Panel', price: 4500 }, patchCord: { name: 'Patch Cord', price: 450 }, laborPerDrop: { name: 'Labor Per Drop', price: 1500 } }
 };
@@ -94,6 +100,7 @@ const defaultState = {
   systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6',
   selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, 
   acData: { doors: 1, lock: 'magLock', entry: 'rfidReader', exit: 'exitButton', psu: 'psu12v', controller: 'singleDoorCtrl' },
+  intercomData: { doorStations: 1, indoorMonitors: 1, powerSupply: 1, lock: 1 }, // NEW: Intercom
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -227,22 +234,33 @@ export default function App() {
     return total + (getPrice('materials', key) * qty);
   }, 0);
 
-  // NEW: Access Control Calculation
+  // Access Control Calculation
   const acDoors = appData.acData?.doors || 1;
   const acLock = getPrice('accessControl', appData.acData?.lock || 'magLock');
   const acEntry = getPrice('accessControl', appData.acData?.entry || 'rfidReader');
   const acExit = getPrice('accessControl', appData.acData?.exit || 'exitButton');
   const acPsu = getPrice('accessControl', appData.acData?.psu || 'psu12v');
   const acCtrl = getPrice('accessControl', appData.acData?.controller || 'singleDoorCtrl');
-  
   const acPerDoor = acLock + acEntry + acExit;
   const acTotal = (acPerDoor * acDoors) + acPsu + acCtrl;
+
+  // Video Intercom Calculation
+  const icDoorStations = appData.intercomData?.doorStations || 1;
+  const icIndoorMonitors = appData.intercomData?.indoorMonitors || 1;
+  const icPowerSupplies = appData.intercomData?.powerSupply || 1;
+  const icLocks = appData.intercomData?.lock || 1;
+
+  const icDoorPrice = getPrice('intercom', 'doorStation') * icDoorStations;
+  const icMonitorPrice = getPrice('intercom', 'indoorMonitor') * icIndoorMonitors;
+  const icPsuPrice = getPrice('intercom', 'powerSupply') * icPowerSupplies;
+  const icLockPrice = getPrice('intercom', 'lock') * icLocks;
+  const intercomTotal = icDoorPrice + icMonitorPrice + icPsuPrice + icLockPrice;
 
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
   const transportTotal = Math.round(fuelCost + appData.transportFee);
   
-  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal;
+  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal + intercomTotal;
   const balanceDue = totalCCTV - appData.depositPaid;
 
   const calculateCabling = () => {
@@ -483,6 +501,11 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Access Control</h3>
                 <p className={`text-xs ${textMuted}`}>Quote maglocks, readers & doors.</p>
               </TiltCard>
+              <TiltCard onClick={() => setCurrentView('intercom-planner')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
+                <Phone className="w-8 h-8 text-indigo-500 mb-3" />
+                <h3 className="text-lg font-bold mb-1">Video Intercom</h3>
+                <p className={`text-xs ${textMuted}`}>Quote door stations & monitors.</p>
+              </TiltCard>
               <TiltCard onClick={() => setCurrentView('cabling-planner')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
                 <Network className="w-8 h-8 text-blue-500 mb-3" />
                 <h3 className="text-lg font-bold mb-1">Cabling Planner</h3>
@@ -518,6 +541,68 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Hardware Prices</h3>
                 <p className={`text-xs ${textMuted}`}>Update costs & margins.</p>
               </TiltCard>
+            </motion.div>
+          )}
+
+          {currentView === 'intercom-planner' && (
+            <motion.div key="intercom" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">Video Intercom Configurator</h2>
+                  <p className={textMuted}>Design and quote IP video intercom systems.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Phone className="w-5 h-5 text-indigo-500" /> <span>System Configuration</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Door Stations (Outdoor)</label>
+                        <input type="number" min="0" value={icDoorStations} onChange={e => updateData('intercomData', { ...appData.intercomData, doorStations: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intercom', 'doorStation'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Indoor Monitors</label>
+                        <input type="number" min="0" value={icIndoorMonitors} onChange={e => updateData('intercomData', { ...appData.intercomData, indoorMonitors: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intercom', 'indoorMonitor'))} each</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Power Supply</label>
+                        <input type="number" min="0" value={icPowerSupplies} onChange={e => updateData('intercomData', { ...appData.intercomData, powerSupply: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intercom', 'powerSupply'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Electric Strike Lock</label>
+                        <input type="number" min="0" value={icLocks} onChange={e => updateData('intercomData', { ...appData.intercomData, lock: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intercom', 'lock'))} each</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><FileSpreadsheet className="w-5 h-5 text-green-500" /> <span>Intercom Summary</span></h3>
+                  <div className={`space-y-2 text-sm ${textMuted}`}>
+                    {icDoorStations > 0 && <div className="flex justify-between"><span>Door Stations ({icDoorStations}x):</span> <span className={textMain}>{formatKES(icDoorPrice)}</span></div>}
+                    {icIndoorMonitors > 0 && <div className="flex justify-between"><span>Indoor Monitors ({icIndoorMonitors}x):</span> <span className={textMain}>{formatKES(icMonitorPrice)}</span></div>}
+                    {icPowerSupplies > 0 && <div className="flex justify-between"><span>Power Supplies ({icPowerSupplies}x):</span> <span className={textMain}>{formatKES(icPsuPrice)}</span></div>}
+                    {icLocks > 0 && <div className="flex justify-between"><span>Locks ({icLocks}x):</span> <span className={textMain}>{formatKES(icLockPrice)}</span></div>}
+                  </div>
+                  <motion.div animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="mt-4 p-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+                    <p className="text-sm opacity-80">Intercom Total</p>
+                    <p className="text-3xl font-bold">{formatKES(intercomTotal)}</p>
+                  </motion.div>
+                  <p className="text-xs text-center mt-4 text-gray-500">This total is automatically added to your Main Quote.</p>
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('cctv-planner')} className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-lg flex items-center justify-center space-x-2 hover:bg-blue-700"><Printer className="w-5 h-5" /> <span>Go to Main Quote</span></motion.button>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -1299,6 +1384,9 @@ export default function App() {
                   {acTotal > 0 && (
                     <div className="flex justify-between"><span>Access Control:</span> <span className={textMain}>{formatKES(acTotal)}</span></div>
                   )}
+                  {intercomTotal > 0 && (
+                    <div className="flex justify-between"><span>Video Intercom:</span> <span className={textMain}>{formatKES(intercomTotal)}</span></div>
+                  )}
                   <div className="flex justify-between"><span>Labor:</span> <span className={textMain}>{formatKES(laborPrice)}</span></div>
                   <div className="flex justify-between text-red-500"><span>Transport:</span> <span>{formatKES(transportTotal)}</span></div>
                 </div>
@@ -1343,6 +1431,7 @@ export default function App() {
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Storage & Cables</td><td style={{ textAlign: 'right' }}>{formatKES(storagePrice + cablePrice + accPrice)}</td></tr>
                       {materialsTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Materials</td><td style={{ textAlign: 'right' }}>{formatKES(materialsTotal)}</td></tr>}
                       {acTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Access Control System</td><td style={{ textAlign: 'right' }}>{formatKES(acTotal)}</td></tr>}
+                      {intercomTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Video Intercom System</td><td style={{ textAlign: 'right' }}>{formatKES(intercomTotal)}</td></tr>}
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Labor</td><td style={{ textAlign: 'right' }}>{formatKES(laborPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Transport & Logistics</td><td style={{ textAlign: 'right' }}>{formatKES(transportTotal)}</td></tr>
                     </tbody>
@@ -1387,6 +1476,7 @@ export default function App() {
                       <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Professional Installation</span></li>
                       {materialsTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>All Materials & Consumables Included</span></li>}
                       {acTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>{acDoors}x Access Controlled Doors</span></li>}
+                      {intercomTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Video Intercom System</span></li>}
                     </ul>
                   </div>
                   <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col justify-center items-center text-center">
