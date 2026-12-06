@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Siren
 } from 'lucide-react';
 
 const CATALOG = {
@@ -66,6 +66,16 @@ const CATALOG = {
     powerSupply: { name: 'Intercom Power Supply', price: 2000 },
     lock: { name: 'Electric Strike Lock', price: 3500 }
   },
+  fireAlarm: {
+    panel2: { name: '2-Zone Fire Panel', price: 4500 },
+    panel4: { name: '4-Zone Fire Panel', price: 7500 },
+    panel8: { name: '8-Zone Fire Panel', price: 12000 },
+    smoke: { name: 'Optical Smoke Detector', price: 1500 },
+    heat: { name: 'Heat Detector', price: 1500 },
+    mcp: { name: 'Manual Call Point (Break Glass)', price: 1200 },
+    sounder: { name: 'Sounder / Strobe', price: 1800 },
+    battery: { name: '12V 7Ah Backup Battery', price: 2000 }
+  },
   labor: { diy: { name: 'Supply Only', price: 0 }, basic: { name: 'Basic Install', price: 4500 } },
   cabling: { cat6Box: { name: 'Cat6 Box (305m)', price: 19500 }, keystone: { name: 'Keystone', price: 150 }, faceplate: { name: 'Faceplate', price: 200 }, patchPanel: { name: '24-Port Panel', price: 4500 }, patchCord: { name: 'Patch Cord', price: 450 }, laborPerDrop: { name: 'Labor Per Drop', price: 1500 } }
 };
@@ -100,7 +110,8 @@ const defaultState = {
   systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6',
   selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, 
   acData: { doors: 1, lock: 'magLock', entry: 'rfidReader', exit: 'exitButton', psu: 'psu12v', controller: 'singleDoorCtrl' },
-  intercomData: { doorStations: 1, indoorMonitors: 1, powerSupply: 1, lock: 1 }, // NEW: Intercom
+  intercomData: { doorStations: 1, indoorMonitors: 1, powerSupply: 1, lock: 1 },
+  fireAlarmData: { panel: 'panel4', smoke: 4, heat: 2, mcp: 2, sounder: 2, battery: 2 }, // NEW: Fire Alarm
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -256,11 +267,22 @@ export default function App() {
   const icLockPrice = getPrice('intercom', 'lock') * icLocks;
   const intercomTotal = icDoorPrice + icMonitorPrice + icPsuPrice + icLockPrice;
 
+  // Fire Alarm Calculation
+  const faData = appData.fireAlarmData || { panel: 'panel4', smoke: 0, heat: 0, mcp: 0, sounder: 0, battery: 0 };
+  const faPanelPrice = getPrice('fireAlarm', faData.panel);
+  const faSmokePrice = getPrice('fireAlarm', 'smoke') * faData.smoke;
+  const faHeatPrice = getPrice('fireAlarm', 'heat') * faData.heat;
+  const faMcpPrice = getPrice('fireAlarm', 'mcp') * faData.mcp;
+  const faSounderPrice = getPrice('fireAlarm', 'sounder') * faData.sounder;
+  const faBatteryPrice = getPrice('fireAlarm', 'battery') * faData.battery;
+  
+  const fireAlarmTotal = faPanelPrice + faSmokePrice + faHeatPrice + faMcpPrice + faSounderPrice + faBatteryPrice;
+
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
   const transportTotal = Math.round(fuelCost + appData.transportFee);
   
-  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal + intercomTotal;
+  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal + intercomTotal + fireAlarmTotal;
   const balanceDue = totalCCTV - appData.depositPaid;
 
   const calculateCabling = () => {
@@ -506,6 +528,11 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Video Intercom</h3>
                 <p className={`text-xs ${textMuted}`}>Quote door stations & monitors.</p>
               </TiltCard>
+              <TiltCard onClick={() => setCurrentView('fire-alarm')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
+                <Flame className="w-8 h-8 text-red-500 mb-3" />
+                <h3 className="text-lg font-bold mb-1">Fire Alarm</h3>
+                <p className={`text-xs ${textMuted}`}>Quote panels, detectors & sounders.</p>
+              </TiltCard>
               <TiltCard onClick={() => setCurrentView('cabling-planner')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
                 <Network className="w-8 h-8 text-blue-500 mb-3" />
                 <h3 className="text-lg font-bold mb-1">Cabling Planner</h3>
@@ -541,6 +568,84 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Hardware Prices</h3>
                 <p className={`text-xs ${textMuted}`}>Update costs & margins.</p>
               </TiltCard>
+            </motion.div>
+          )}
+
+          {currentView === 'fire-alarm' && (
+            <motion.div key="fire-alarm" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">Fire Alarm & Safety Configurator</h2>
+                  <p className={textMuted}>Design and quote conventional fire alarm systems.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Flame className="w-5 h-5 text-red-500" /> <span>Control Panel & Devices</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Fire Control Panel</label>
+                        <select value={appData.fireAlarmData?.panel || 'panel4'} onChange={e => updateData('fireAlarmData', { ...appData.fireAlarmData, panel: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.fireAlarm).filter(([k]) => k.includes('panel')).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Backup Batteries (12V 7Ah)</label>
+                        <input type="number" min="0" value={appData.fireAlarmData?.battery || 0} onChange={e => updateData('fireAlarmData', { ...appData.fireAlarmData, battery: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('fireAlarm', 'battery'))} each</p>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Optical Smoke Detectors</label>
+                        <input type="number" min="0" value={appData.fireAlarmData?.smoke || 0} onChange={e => updateData('fireAlarmData', { ...appData.fireAlarmData, smoke: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('fireAlarm', 'smoke'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Heat Detectors</label>
+                        <input type="number" min="0" value={appData.fireAlarmData?.heat || 0} onChange={e => updateData('fireAlarmData', { ...appData.fireAlarmData, heat: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('fireAlarm', 'heat'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Manual Call Points (Break Glass)</label>
+                        <input type="number" min="0" value={appData.fireAlarmData?.mcp || 0} onChange={e => updateData('fireAlarmData', { ...appData.fireAlarmData, mcp: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('fireAlarm', 'mcp'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Sounders / Strobes</label>
+                        <input type="number" min="0" value={appData.fireAlarmData?.sounder || 0} onChange={e => updateData('fireAlarmData', { ...appData.fireAlarmData, sounder: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('fireAlarm', 'sounder'))} each</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><FileSpreadsheet className="w-5 h-5 text-green-500" /> <span>Fire System Summary</span></h3>
+                  <div className={`space-y-2 text-sm ${textMuted}`}>
+                    <div className="flex justify-between"><span>Fire Panel:</span> <span className={textMain}>{formatKES(faPanelPrice)}</span></div>
+                    {faData.smoke > 0 && <div className="flex justify-between"><span>Smoke Detectors ({faData.smoke}x):</span> <span className={textMain}>{formatKES(faSmokePrice)}</span></div>}
+                    {faData.heat > 0 && <div className="flex justify-between"><span>Heat Detectors ({faData.heat}x):</span> <span className={textMain}>{formatKES(faHeatPrice)}</span></div>}
+                    {faData.mcp > 0 && <div className="flex justify-between"><span>Call Points ({faData.mcp}x):</span> <span className={textMain}>{formatKES(faMcpPrice)}</span></div>}
+                    {faData.sounder > 0 && <div className="flex justify-between"><span>Sounders ({faData.sounder}x):</span> <span className={textMain}>{formatKES(faSounderPrice)}</span></div>}
+                    {faData.battery > 0 && <div className="flex justify-between"><span>Batteries ({faData.battery}x):</span> <span className={textMain}>{formatKES(faBatteryPrice)}</span></div>}
+                  </div>
+                  <motion.div animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="mt-4 p-4 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 text-white">
+                    <p className="text-sm opacity-80">Fire System Total</p>
+                    <p className="text-3xl font-bold">{formatKES(fireAlarmTotal)}</p>
+                  </motion.div>
+                  <p className="text-xs text-center mt-4 text-gray-500">This total is automatically added to your Main Quote.</p>
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('cctv-planner')} className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-lg flex items-center justify-center space-x-2 hover:bg-blue-700"><Printer className="w-5 h-5" /> <span>Go to Main Quote</span></motion.button>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -1387,6 +1492,9 @@ export default function App() {
                   {intercomTotal > 0 && (
                     <div className="flex justify-between"><span>Video Intercom:</span> <span className={textMain}>{formatKES(intercomTotal)}</span></div>
                   )}
+                  {fireAlarmTotal > 0 && (
+                    <div className="flex justify-between"><span>Fire Alarm:</span> <span className={textMain}>{formatKES(fireAlarmTotal)}</span></div>
+                  )}
                   <div className="flex justify-between"><span>Labor:</span> <span className={textMain}>{formatKES(laborPrice)}</span></div>
                   <div className="flex justify-between text-red-500"><span>Transport:</span> <span>{formatKES(transportTotal)}</span></div>
                 </div>
@@ -1432,6 +1540,7 @@ export default function App() {
                       {materialsTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Materials</td><td style={{ textAlign: 'right' }}>{formatKES(materialsTotal)}</td></tr>}
                       {acTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Access Control System</td><td style={{ textAlign: 'right' }}>{formatKES(acTotal)}</td></tr>}
                       {intercomTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Video Intercom System</td><td style={{ textAlign: 'right' }}>{formatKES(intercomTotal)}</td></tr>}
+                      {fireAlarmTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Fire Alarm System</td><td style={{ textAlign: 'right' }}>{formatKES(fireAlarmTotal)}</td></tr>}
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Labor</td><td style={{ textAlign: 'right' }}>{formatKES(laborPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Transport & Logistics</td><td style={{ textAlign: 'right' }}>{formatKES(transportTotal)}</td></tr>
                     </tbody>
@@ -1477,6 +1586,7 @@ export default function App() {
                       {materialsTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>All Materials & Consumables Included</span></li>}
                       {acTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>{acDoors}x Access Controlled Doors</span></li>}
                       {intercomTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Video Intercom System</span></li>}
+                      {fireAlarmTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Fire Alarm System Included</span></li>}
                     </ul>
                   </div>
                   <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col justify-center items-center text-center">
