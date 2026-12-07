@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Siren
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, ShieldOff
 } from 'lucide-react';
 
 const CATALOG = {
@@ -76,6 +76,17 @@ const CATALOG = {
     sounder: { name: 'Sounder / Strobe', price: 1800 },
     battery: { name: '12V 7Ah Backup Battery', price: 2000 }
   },
+  electricFence: {
+    energizer4j: { name: '4 Joule Energizer', price: 8000 },
+    energizer8j: { name: '8 Joule Energizer', price: 15000 },
+    energizer10j: { name: '10 Joule Energizer', price: 22000 },
+    htWire100m: { name: 'HT Wire (100m Roll)', price: 2500 },
+    yStandard: { name: 'Y-Standard Post (1.8m)', price: 350 },
+    insulators: { name: 'Insulators (Pack of 50)', price: 600 },
+    siren: { name: 'Fence Siren & Strobe', price: 2500 },
+    earthRod: { name: 'Copper Earth Rod', price: 800 },
+    warningSign: { name: 'Warning Signs (Pack)', price: 400 }
+  },
   labor: { diy: { name: 'Supply Only', price: 0 }, basic: { name: 'Basic Install', price: 4500 } },
   cabling: { cat6Box: { name: 'Cat6 Box (305m)', price: 19500 }, keystone: { name: 'Keystone', price: 150 }, faceplate: { name: 'Faceplate', price: 200 }, patchPanel: { name: '24-Port Panel', price: 4500 }, patchCord: { name: 'Patch Cord', price: 450 }, laborPerDrop: { name: 'Labor Per Drop', price: 1500 } }
 };
@@ -111,7 +122,8 @@ const defaultState = {
   selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, 
   acData: { doors: 1, lock: 'magLock', entry: 'rfidReader', exit: 'exitButton', psu: 'psu12v', controller: 'singleDoorCtrl' },
   intercomData: { doorStations: 1, indoorMonitors: 1, powerSupply: 1, lock: 1 },
-  fireAlarmData: { panel: 'panel4', smoke: 4, heat: 2, mcp: 2, sounder: 2, battery: 2 }, // NEW: Fire Alarm
+  fireAlarmData: { panel: 'panel4', smoke: 4, heat: 2, mcp: 2, sounder: 2, battery: 2 },
+  fenceData: { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 }, // NEW: Electric Fence
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -275,14 +287,25 @@ export default function App() {
   const faMcpPrice = getPrice('fireAlarm', 'mcp') * faData.mcp;
   const faSounderPrice = getPrice('fireAlarm', 'sounder') * faData.sounder;
   const faBatteryPrice = getPrice('fireAlarm', 'battery') * faData.battery;
-  
   const fireAlarmTotal = faPanelPrice + faSmokePrice + faHeatPrice + faMcpPrice + faSounderPrice + faBatteryPrice;
+
+  // Electric Fence Calculation
+  const fenceData = appData.fenceData || { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 };
+  const fenceEnergizerPrice = getPrice('electricFence', fenceData.energizer);
+  const fenceWirePrice = getPrice('electricFence', 'htWire100m') * fenceData.htWireRolls;
+  const fencePostPrice = getPrice('electricFence', 'yStandard') * fenceData.yStandards;
+  const fenceInsulatorPrice = getPrice('electricFence', 'insulators') * fenceData.insulators;
+  const fenceSirenPrice = getPrice('electricFence', 'siren') * fenceData.sirens;
+  const fenceEarthPrice = getPrice('electricFence', 'earthRod') * fenceData.earthRods;
+  const fenceSignPrice = getPrice('electricFence', 'warningSign') * fenceData.signs;
+  
+  const fenceTotal = fenceEnergizerPrice + fenceWirePrice + fencePostPrice + fenceInsulatorPrice + fenceSirenPrice + fenceEarthPrice + fenceSignPrice;
 
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
   const transportTotal = Math.round(fuelCost + appData.transportFee);
   
-  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal + intercomTotal + fireAlarmTotal;
+  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal + intercomTotal + fireAlarmTotal + fenceTotal;
   const balanceDue = totalCCTV - appData.depositPaid;
 
   const calculateCabling = () => {
@@ -533,6 +556,11 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Fire Alarm</h3>
                 <p className={`text-xs ${textMuted}`}>Quote panels, detectors & sounders.</p>
               </TiltCard>
+              <TiltCard onClick={() => setCurrentView('electric-fence')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
+                <Shield className="w-8 h-8 text-teal-600 mb-3" />
+                <h3 className="text-lg font-bold mb-1">Electric Fence</h3>
+                <p className={`text-xs ${textMuted}`}>Perimeter security & energizers.</p>
+              </TiltCard>
               <TiltCard onClick={() => setCurrentView('cabling-planner')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
                 <Network className="w-8 h-8 text-blue-500 mb-3" />
                 <h3 className="text-lg font-bold mb-1">Cabling Planner</h3>
@@ -568,6 +596,104 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Hardware Prices</h3>
                 <p className={`text-xs ${textMuted}`}>Update costs & margins.</p>
               </TiltCard>
+            </motion.div>
+          )}
+
+          {currentView === 'electric-fence' && (
+            <motion.div key="electric-fence" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">Electric Fence Configurator</h2>
+                  <p className={textMuted}>Design and quote perimeter security systems.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Shield className="w-5 h-5 text-teal-600" /> <span>Perimeter Specs</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Perimeter Length (m)</label>
+                        <input type="number" min="10" value={appData.fenceData?.perimeter || 100} onChange={e => updateData('fenceData', { ...appData.fenceData, perimeter: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Number of Strands</label>
+                        <select value={appData.fenceData?.strands || 6} onChange={e => updateData('fenceData', { ...appData.fenceData, strands: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          <option value={4}>4 Strands</option>
+                          <option value={6}>6 Strands (Standard)</option>
+                          <option value={8}>8 Strands (High Security)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Energizer</label>
+                        <select value={appData.fenceData?.energizer || 'energizer4j'} onChange={e => updateData('fenceData', { ...appData.fenceData, energizer: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.electricFence).filter(([k]) => k.includes('energizer')).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">HT Wire Rolls (100m)</label>
+                        <input type="number" min="0" value={appData.fenceData?.htWireRolls || 0} onChange={e => updateData('fenceData', { ...appData.fenceData, htWireRolls: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">Need ~{Math.ceil((appData.fenceData?.perimeter * appData.fenceData?.strands * 1.1) / 100)} rolls</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Y-Standard Posts</label>
+                        <input type="number" min="0" value={appData.fenceData?.yStandards || 0} onChange={e => updateData('fenceData', { ...appData.fenceData, yStandards: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">1 per 3m: {Math.ceil(appData.fenceData?.perimeter / 3)} posts</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Insulators (Packs of 50)</label>
+                        <input type="number" min="0" value={appData.fenceData?.insulators || 0} onChange={e => updateData('fenceData', { ...appData.fenceData, insulators: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Bell className="w-5 h-5 text-red-500" /> <span>Alarms & Accessories</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Fence Sirens</label>
+                        <input type="number" min="0" value={appData.fenceData?.sirens || 0} onChange={e => updateData('fenceData', { ...appData.fenceData, sirens: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Earth Rods</label>
+                        <input type="number" min="0" value={appData.fenceData?.earthRods || 0} onChange={e => updateData('fenceData', { ...appData.fenceData, earthRods: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Warning Signs (Packs)</label>
+                        <input type="number" min="0" value={appData.fenceData?.signs || 0} onChange={e => updateData('fenceData', { ...appData.fenceData, signs: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><FileSpreadsheet className="w-5 h-5 text-green-500" /> <span>Fence Summary</span></h3>
+                  <div className={`space-y-2 text-sm ${textMuted}`}>
+                    <div className="flex justify-between"><span>Energizer:</span> <span className={textMain}>{formatKES(fenceEnergizerPrice)}</span></div>
+                    {fenceData.htWireRolls > 0 && <div className="flex justify-between"><span>HT Wire ({fenceData.htWireRolls} rolls):</span> <span className={textMain}>{formatKES(fenceWirePrice)}</span></div>}
+                    {fenceData.yStandards > 0 && <div className="flex justify-between"><span>Posts ({fenceData.yStandards}x):</span> <span className={textMain}>{formatKES(fencePostPrice)}</span></div>}
+                    {fenceData.insulators > 0 && <div className="flex justify-between"><span>Insulators ({fenceData.insulators} packs):</span> <span className={textMain}>{formatKES(fenceInsulatorPrice)}</span></div>}
+                    {fenceData.sirens > 0 && <div className="flex justify-between"><span>Sirens ({fenceData.sirens}x):</span> <span className={textMain}>{formatKES(fenceSirenPrice)}</span></div>}
+                    {fenceData.earthRods > 0 && <div className="flex justify-between"><span>Earth Rods ({fenceData.earthRods}x):</span> <span className={textMain}>{formatKES(fenceEarthPrice)}</span></div>}
+                    {fenceData.signs > 0 && <div className="flex justify-between"><span>Signs ({fenceData.signs} packs):</span> <span className={textMain}>{formatKES(fenceSignPrice)}</span></div>}
+                  </div>
+                  <motion.div animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="mt-4 p-4 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white">
+                    <p className="text-sm opacity-80">Electric Fence Total</p>
+                    <p className="text-3xl font-bold">{formatKES(fenceTotal)}</p>
+                  </motion.div>
+                  <p className="text-xs text-center mt-4 text-gray-500">This total is automatically added to your Main Quote.</p>
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('cctv-planner')} className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-lg flex items-center justify-center space-x-2 hover:bg-blue-700"><Printer className="w-5 h-5" /> <span>Go to Main Quote</span></motion.button>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -1495,6 +1621,9 @@ export default function App() {
                   {fireAlarmTotal > 0 && (
                     <div className="flex justify-between"><span>Fire Alarm:</span> <span className={textMain}>{formatKES(fireAlarmTotal)}</span></div>
                   )}
+                  {fenceTotal > 0 && (
+                    <div className="flex justify-between"><span>Electric Fence:</span> <span className={textMain}>{formatKES(fenceTotal)}</span></div>
+                  )}
                   <div className="flex justify-between"><span>Labor:</span> <span className={textMain}>{formatKES(laborPrice)}</span></div>
                   <div className="flex justify-between text-red-500"><span>Transport:</span> <span>{formatKES(transportTotal)}</span></div>
                 </div>
@@ -1541,6 +1670,7 @@ export default function App() {
                       {acTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Access Control System</td><td style={{ textAlign: 'right' }}>{formatKES(acTotal)}</td></tr>}
                       {intercomTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Video Intercom System</td><td style={{ textAlign: 'right' }}>{formatKES(intercomTotal)}</td></tr>}
                       {fireAlarmTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Fire Alarm System</td><td style={{ textAlign: 'right' }}>{formatKES(fireAlarmTotal)}</td></tr>}
+                      {fenceTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Electric Fence System</td><td style={{ textAlign: 'right' }}>{formatKES(fenceTotal)}</td></tr>}
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Labor</td><td style={{ textAlign: 'right' }}>{formatKES(laborPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Transport & Logistics</td><td style={{ textAlign: 'right' }}>{formatKES(transportTotal)}</td></tr>
                     </tbody>
@@ -1587,6 +1717,7 @@ export default function App() {
                       {acTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>{acDoors}x Access Controlled Doors</span></li>}
                       {intercomTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Video Intercom System</span></li>}
                       {fireAlarmTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Fire Alarm System Included</span></li>}
+                      {fenceTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Electric Fence Perimeter Security</span></li>}
                     </ul>
                   </div>
                   <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col justify-center items-center text-center">
