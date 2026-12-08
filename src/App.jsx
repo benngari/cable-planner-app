@@ -430,9 +430,9 @@ export default function App() {
     alert("Project Saved Successfully!");
   };
 
-  const handleLoadProject = (project) => { setAppData({ ...defaultState, ...project.data }); setCurrentView('cctv-planner'); };
+  const handleLoadProject = (project) => { setAppData({ ...defaultState, ...project.data }); setCurrentView('cctv-planner'); setCurrentCategory('security'); };
   const handleDeleteProject = (id, e) => { e.stopPropagation(); if (window.confirm("Delete this project?")) setSavedProjects(savedProjects.filter(p => p.id !== id)); };
-  const handleNewProject = () => { if (window.confirm("Start a new blank project? Unsaved changes will be lost.")) { setAppData(defaultState); setCurrentView('cctv-planner'); } };
+  const handleNewProject = () => { if (window.confirm("Start a new blank project? Unsaved changes will be lost.")) { setAppData(defaultState); setCurrentView('cctv-planner'); setCurrentCategory('security'); } };
 
   const handleShareWhatsApp = async () => {
     setIsSharing(true);
@@ -957,7 +957,7 @@ export default function App() {
                     <p className="text-3xl font-bold">{formatKES(intruderTotal)}</p>
                   </motion.div>
                   <p className="text-xs text-center mt-4 text-gray-500">This total is automatically added to your Main Quote.</p>
-                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('cctv-planner')} className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-full hover:bg-blue-700"><Printer className="w-5 h-5 inline mr-2" />Go to Main Quote</motion.button>
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('cctv-planner')} className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-lg flex items-center justify-center space-x-2 hover:bg-blue-700"><Printer className="w-5 h-5" /> <span>Go to Main Quote</span></motion.button>
                 </div>
               </div>
             </motion.div>
@@ -1634,7 +1634,9 @@ export default function App() {
                 </div>
                 <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg ${bgButton}`}>Back</motion.button>
               </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><BatteryCharging className="w-5 h-5 text-green-500" /> <span>Solar & Battery Backup Calculator</span></h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
@@ -1648,6 +1650,7 @@ export default function App() {
                     <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-blue-50' : 'bg-blue-900/20'}`}><p className="text-xs text-gray-500 mb-1">Recommended Inverter</p><p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">{solarCalc.inverterVA} VA</p></div>
                   </div>
                 </motion.div>
+
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-1`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><GitCommit className="w-5 h-5 text-orange-500" /> <span>RJ45 Pinout Guide</span></h3>
                   <div className="grid grid-cols-2 gap-4">
@@ -1665,6 +1668,7 @@ export default function App() {
                     </div>
                   </div>
                 </motion.div>
+
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Activity className="w-5 h-5 text-indigo-500" /> <span>Ohm's Law & Power Calculator</span></h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
@@ -1675,6 +1679,7 @@ export default function App() {
                   </div>
                   <p className={`text-xs ${textMuted}`}>Enter any 2 values to automatically calculate the other 2.</p>
                 </motion.div>
+
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Layers className="w-5 h-5 text-amber-500" /> <span>Conduit Fill Calculator</span></h3>
                   <div className="grid grid-cols-2 gap-2 mb-4">
@@ -1683,6 +1688,7 @@ export default function App() {
                   </div>
                   <div className={`p-4 rounded text-center ${isLight ? 'bg-amber-50' : 'bg-amber-900/20'}`}><p className="text-xs text-gray-500 mb-1">Required Conduit Size (40% fill)</p><p className="text-3xl font-bold text-amber-600 dark:text-amber-400">{conduitCalc.recSize} mm</p><p className="text-xs text-gray-500 mt-1">Total Cable Area: {conduitCalc.totalArea.toFixed(1)} mm²</p></div>
                 </motion.div>
+
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Scissors className="w-5 h-5 text-pink-500" /> <span>Fiber Loss Calculator</span></h3>
                   <div className="grid grid-cols-3 gap-2 mb-4">
@@ -1692,6 +1698,7 @@ export default function App() {
                   </div>
                   <div className={`p-4 rounded text-center ${isLight ? 'bg-pink-50' : 'bg-pink-900/20'}`}><p className="text-xs text-gray-500 mb-1">Total Estimated Loss (1310nm SMF)</p><p className="text-2xl font-bold text-pink-600 dark:text-pink-400">{fiberLoss.toFixed(2)} dB</p></div>
                 </motion.div>
+
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard} lg:col-span-2`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Globe className="w-5 h-5 text-indigo-500" /> <span>IPv4 Subnet Calculator</span></h3>
                   <div className="grid grid-cols-2 gap-4 mb-4">
@@ -1700,6 +1707,7 @@ export default function App() {
                   </div>
                   {subnetResult ? (<div className={`p-4 rounded text-sm space-y-1 ${isLight ? 'bg-indigo-50' : 'bg-indigo-900/20'}`}><div className="flex justify-between"><span className="text-gray-500">Mask:</span> <span className="font-mono font-bold">{subnetResult.mask}</span></div><div className="flex justify-between"><span className="text-gray-500">Network:</span> <span className="font-mono font-bold">{subnetResult.network}</span></div><div className="flex justify-between"><span className="text-gray-500">Range:</span> <span className="font-mono font-bold">{subnetResult.firstIp} - {subnetResult.lastIp}</span></div><div className="flex justify-between"><span className="text-gray-500">Broadcast:</span> <span className="font-mono font-bold">{subnetResult.broadcast}</span></div><div className="flex justify-between border-t border-indigo-200 dark:border-indigo-800 pt-1 mt-1"><span className="text-indigo-600 dark:text-indigo-400 font-bold">Usable IPs:</span> <span className="font-bold text-indigo-700 dark:text-indigo-300">{subnetResult.usableHosts.toLocaleString()}</span></div></div>) : (<div className="p-4 text-center text-red-500 text-sm bg-red-50 dark:bg-red-900/20 rounded">Invalid IP or CIDR</div>)}
                 </motion.div>
+
                 <motion.div whileHover={{ y: -3 }} className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Car className="w-5 h-5 text-red-500" /> <span>Fuel & Transport</span></h3>
                   <div className="grid grid-cols-2 gap-4 mb-4">
@@ -1808,6 +1816,7 @@ export default function App() {
                     <div><label className={`text-xs mb-1 ${textMuted}`}>Storage</label><select value={appData.selectedStorage} onChange={e => updateData('selectedStorage', e.target.value)} className={`w-full px-3 py-2 rounded border ${bgInput}`}><option value="hdd500">500GB HDD</option><option value="hdd1tb">1TB HDD</option><option value="hdd2tb">2TB HDD</option></select></div>
                   </div>
                 </div>
+
                 <div className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Box className="w-5 h-5 text-amber-500" /> <span>Installation Materials & Consumables</span></h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1819,6 +1828,7 @@ export default function App() {
                     ))}
                   </div>
                 </div>
+
                 <div className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Eye className="w-5 h-5 text-purple-500" /> <span>Camera Coverage (FOV)</span></h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
