@@ -699,11 +699,13 @@ export default function App() {
                 <div className="flex space-x-1 w-full md:w-auto">
                   <button onClick={() => updateData('selectedBrand', 'hikvision')} className={`flex-1 md:flex-none px-6 py-2 rounded-lg font-bold transition-all ${appData.selectedBrand === 'hikvision' ? 'bg-blue-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Hikvision</button>
                   <button onClick={() => updateData('selectedBrand', 'dahua')} className={`flex-1 md:flex-none px-6 py-2 rounded-lg font-bold transition-all ${appData.selectedBrand === 'dahua' ? 'bg-orange-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Dahua</button>
-                  <button onClick={() => updateData('selectedBrand', 'zkteco')} className={`flex-1 md:flex-none px-6 py-2 rounded-lg font-bold transition-all ${appData.selectedBrand === 'zkteco' ? 'bg-emerald-700 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>ZKTeco</button>
+                  <button onClick={() => { updateData('selectedBrand', 'zkteco'); updateData('selectedGuide', 'access'); }} className={`flex-1 md:flex-none px-6 py-2 rounded-lg font-bold transition-all ${appData.selectedBrand === 'zkteco' ? 'bg-emerald-700 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>ZKTeco</button>
                 </div>
                 <div className="w-px bg-gray-300 dark:bg-gray-600 mx-2 hidden md:block"></div>
                 <div className="flex space-x-1 w-full md:w-auto">
-                  <button onClick={() => updateData('selectedGuide', 'intercom')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg font-bold text-sm transition-all ${appData.selectedGuide === 'intercom' ? 'bg-indigo-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Video Intercom</button>
+                  {appData.selectedBrand !== 'zkteco' && (
+                    <button onClick={() => updateData('selectedGuide', 'intercom')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg font-bold text-sm transition-all ${appData.selectedGuide === 'intercom' ? 'bg-indigo-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Video Intercom</button>
+                  )}
                   <button onClick={() => updateData('selectedGuide', 'access')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg font-bold text-sm transition-all ${appData.selectedGuide === 'access' ? 'bg-emerald-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Access Control</button>
                 </div>
               </div>
@@ -886,6 +888,8 @@ export default function App() {
             </motion.div>
           )}
 
+          {/* ... (All other existing views remain exactly the same) ... */}
+          
           {currentView === 'intruder-alarm' && (
             <motion.div key="intruder-alarm" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
               <div className="flex justify-between items-center mb-4">
