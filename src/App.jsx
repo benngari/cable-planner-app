@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, BookOpen, Lightbulb
 } from 'lucide-react';
 
 const CATALOG = {
@@ -87,7 +87,7 @@ const CATALOG = {
     earthRod: { name: 'Copper Earth Rod', price: 800 },
     warningSign: { name: 'Warning Signs (Pack)', price: 400 }
   },
-  intruderAlarm: { // NEW: Intruder Alarm
+  intruderAlarm: {
     panel4: { name: '4-Zone Alarm Panel', price: 4500 },
     panel8: { name: '8-Zone Alarm Panel', price: 7500 },
     panel16: { name: '16-Zone Alarm Panel', price: 11000 },
@@ -134,7 +134,7 @@ const defaultState = {
   intercomData: { doorStations: 1, indoorMonitors: 1, powerSupply: 1, lock: 1 },
   fireAlarmData: { panel: 'panel4', smoke: 4, heat: 2, mcp: 2, sounder: 2, battery: 2 },
   fenceData: { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 },
-  intruderData: { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 }, // NEW
+  intruderData: { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 },
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -151,7 +151,8 @@ const defaultState = {
   fiberData: { length: 1, connectors: 2, splices: 0 },
   conduitData: { cableType: 'cat6', quantity: 10 },
   doriData: { distance: 10, resolution: '1080p', lens: '3.6' },
-  solarData: { load: 40, hours: 12, voltage: 12, dod: 0.5 }
+  solarData: { load: 40, hours: 12, voltage: 12, dod: 0.5 },
+  selectedBrand: 'hikvision', selectedGuide: 'intercom' // New: Installation Guides
 };
 
 const TiltCard = ({ children, className, onClick }) => {
@@ -268,7 +269,6 @@ export default function App() {
     return total + (getPrice('materials', key) * qty);
   }, 0);
 
-  // Access Control Calculation
   const acDoors = appData.acData?.doors || 1;
   const acLock = getPrice('accessControl', appData.acData?.lock || 'magLock');
   const acEntry = getPrice('accessControl', appData.acData?.entry || 'rfidReader');
@@ -278,7 +278,6 @@ export default function App() {
   const acPerDoor = acLock + acEntry + acExit;
   const acTotal = (acPerDoor * acDoors) + acPsu + acCtrl;
 
-  // Video Intercom Calculation
   const icDoorStations = appData.intercomData?.doorStations || 1;
   const icIndoorMonitors = appData.intercomData?.indoorMonitors || 1;
   const icPowerSupplies = appData.intercomData?.powerSupply || 1;
@@ -290,7 +289,6 @@ export default function App() {
   const icLockPrice = getPrice('intercom', 'lock') * icLocks;
   const intercomTotal = icDoorPrice + icMonitorPrice + icPsuPrice + icLockPrice;
 
-  // Fire Alarm Calculation
   const faData = appData.fireAlarmData || { panel: 'panel4', smoke: 0, heat: 0, mcp: 0, sounder: 0, battery: 0 };
   const faPanelPrice = getPrice('fireAlarm', faData.panel);
   const faSmokePrice = getPrice('fireAlarm', 'smoke') * faData.smoke;
@@ -300,7 +298,6 @@ export default function App() {
   const faBatteryPrice = getPrice('fireAlarm', 'battery') * faData.battery;
   const fireAlarmTotal = faPanelPrice + faSmokePrice + faHeatPrice + faMcpPrice + faSounderPrice + faBatteryPrice;
 
-  // Electric Fence Calculation
   const fenceData = appData.fenceData || { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 };
   const fenceEnergizerPrice = getPrice('electricFence', fenceData.energizer);
   const fenceWirePrice = getPrice('electricFence', 'htWire100m') * fenceData.htWireRolls;
@@ -311,7 +308,6 @@ export default function App() {
   const fenceSignPrice = getPrice('electricFence', 'warningSign') * fenceData.signs;
   const fenceTotal = fenceEnergizerPrice + fenceWirePrice + fencePostPrice + fenceInsulatorPrice + fenceSirenPrice + fenceEarthPrice + fenceSignPrice;
 
-  // Intruder Alarm Calculation
   const intruderData = appData.intruderData || { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 };
   const intruderPanelPrice = getPrice('intruderAlarm', intruderData.panel);
   const intruderPirPrice = getPrice('intruderAlarm', 'pir') * intruderData.pir;
@@ -319,7 +315,6 @@ export default function App() {
   const intruderSirenPrice = getPrice('intruderAlarm', 'siren') * intruderData.siren;
   const intruderKeypadPrice = getPrice('intruderAlarm', 'keypad') * intruderData.keypad;
   const intruderRemotePrice = getPrice('intruderAlarm', 'remote') * intruderData.remote;
-  
   const intruderTotal = intruderPanelPrice + intruderPirPrice + intruderContactPrice + intruderSirenPrice + intruderKeypadPrice + intruderRemotePrice;
 
   const laborPrice = getPrice('labor', 'basic');
@@ -612,6 +607,11 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Engineer Tools</h3>
                 <p className={`text-xs ${textMuted}`}>Calculators, pinouts & guides.</p>
               </TiltCard>
+              <TiltCard onClick={() => setCurrentView('installation-guides')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
+                <BookOpen className="w-8 h-8 text-blue-600 mb-3" />
+                <h3 className="text-lg font-bold mb-1">Installation Guides</h3>
+                <p className={`text-xs ${textMuted}`}>Hikvision & Dahua procedures.</p>
+              </TiltCard>
               <TiltCard onClick={() => setCurrentView('upsell')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
                 <Star className="w-8 h-8 text-purple-500 mb-3" />
                 <h3 className="text-lg font-bold mb-1">Upsell Showcase</h3>
@@ -624,6 +624,199 @@ export default function App() {
               </TiltCard>
             </motion.div>
           )}
+
+          {currentView === 'installation-guides' && (
+            <motion.div key="installation-guides" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-6xl mx-auto space-y-6 pb-20">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight flex items-center space-x-3"><BookOpen className="w-8 h-8 text-blue-500" /> <span>Installation Guides</span></h2>
+                  <p className={textMuted}>Step-by-step field procedures for major security brands.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              {/* Brand & System Tabs */}
+              <div className={`p-2 rounded-xl border flex flex-wrap gap-2 ${bgCard}`}>
+                <div className="flex space-x-1 w-full md:w-auto">
+                  <button onClick={() => updateData('selectedBrand', 'hikvision')} className={`flex-1 md:flex-none px-6 py-2 rounded-lg font-bold transition-all ${appData.selectedBrand === 'hikvision' ? 'bg-blue-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Hikvision</button>
+                  <button onClick={() => updateData('selectedBrand', 'dahua')} className={`flex-1 md:flex-none px-6 py-2 rounded-lg font-bold transition-all ${appData.selectedBrand === 'dahua' ? 'bg-orange-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Dahua</button>
+                </div>
+                <div className="w-px bg-gray-300 dark:bg-gray-600 mx-2 hidden md:block"></div>
+                <div className="flex space-x-1 w-full md:w-auto">
+                  <button onClick={() => updateData('selectedGuide', 'intercom')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg font-bold text-sm transition-all ${appData.selectedGuide === 'intercom' ? 'bg-indigo-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Video Intercom</button>
+                  <button onClick={() => updateData('selectedGuide', 'access')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg font-bold text-sm transition-all ${appData.selectedGuide === 'access' ? 'bg-emerald-600 text-white shadow-md' : `${bgInput} hover:bg-gray-100 dark:hover:bg-gray-700`}`}>Access Control</button>
+                </div>
+              </div>
+
+              {/* Hikvision Intercom Guide */}
+              {appData.selectedBrand === 'hikvision' && appData.selectedGuide === 'intercom' && (
+                <div className={`p-6 md:p-8 rounded-2xl border ${bgCard}`}>
+                  <h3 className="text-2xl font-bold mb-6 border-b pb-4 dark:border-gray-700 flex items-center space-x-2"><Phone className="w-6 h-6 text-indigo-500" /> <span>Hikvision IP & 2-Wire Video Intercom Setup</span></h3>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-blue-600 dark:text-blue-400">1. Pre-Installation & Mounting</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Safety First:</strong> Ensure all related equipment is powered OFF during installation. Check the product specification for the installation environment[reference:0][reference:1].</li>
+                        <li><strong>Recommended Height:</strong> The distance between the camera and the ground should be between <strong>1.4m to 1.6m</strong> for optimal face capture[reference:2].</li>
+                        <li><strong>Mounting Options:</strong> The door station supports surface mounting (with a protective shield) and flush mounting (with a mounting box). Connect the cables to the door station <em>before</em> mounting it to the wall[reference:3][reference:4].</li>
+                        <li><strong>Weatherproofing:</strong> Apply silicone sealant among the cable wiring area to keep raindrops from entering the device[reference:5].</li>
+                      </ul>
+
+                      <h4 className="font-bold text-lg text-blue-600 dark:text-blue-400 mt-6">2. Wiring (2-Wire vs IP)</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>2-Wire Systems:</strong> Connect the door station to the indoor station using a dedicated <strong>2-wire cable</strong>. The system will be activated via the indoor station[reference:6][reference:7].</li>
+                        <li><strong>IP Systems:</strong> Connect the door station to a <strong>PoE Switch</strong> using Cat6/Cat5e cable. The indoor monitor also connects to the network[reference:8].</li>
+                        <li><strong>Door Lock Wiring:</strong> The door station has relay outputs for locks.
+                          <br/>- <strong>NC1 / COM:</strong> Normally Closed (Fail-Safe, e.g., Magnetic Lock)
+                          <br/>- <strong>NO1 / COM:</strong> Normally Open (Fail-Secure)
+                          <br/>- <strong>12V OUT:</strong> Power output for the lock
+                          <br/>- <strong>AIN3:</strong> For Exit Button connection[reference:9][reference:10][reference:11].</li>
+                      </ul>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-blue-600 dark:text-blue-400">3. Network & Activation</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>IP Addressing:</strong> All IP devices (door station, indoor monitors) must be on the same subnet to communicate. Disable DHCP and set a static IP address for reliability[reference:12].</li>
+                        <li><strong>Activation:</strong> Activate the indoor station first, then use it to activate and link the door station[reference:13].</li>
+                        <li><strong>SIP Registration:</strong> The door station acts as a SIP server. The indoor monitor registers to the door station as a SIP client. Common setup blockers are incorrect addressing or SIP registration failures[reference:14].</li>
+                      </ul>
+
+                      <h4 className="font-bold text-lg text-blue-600 dark:text-blue-400 mt-6">4. Commissioning</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li>Test the video intercom call from the door station to the indoor monitor.</li>
+                        <li>Test the door release function (unlock button on monitor).</li>
+                        <li>Test the exit button and door contact (if connected).</li>
+                        <li>Enable the supplement light (for night vision) and verify the camera image[reference:15].</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Dahua Intercom Guide */}
+              {appData.selectedBrand === 'dahua' && appData.selectedGuide === 'intercom' && (
+                <div className={`p-6 md:p-8 rounded-2xl border ${bgCard}`}>
+                  <h3 className="text-2xl font-bold mb-6 border-b pb-4 dark:border-gray-700 flex items-center space-x-2"><Phone className="w-6 h-6 text-orange-500" /> <span>Dahua 2-Wire IP Villa Intercom Setup</span></h3>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-orange-600 dark:text-orange-400">1. The "Hub" & Power</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>The 2-Wire Hub (e.g., VTNS2003B-2):</strong> This device injects 48V DC power and bridges the 2-wire bus to Ethernet. It <strong>does NOT have an IP address</strong> and will not appear in a network scan. Identify it by its LEDs (POWER solid red, RUN flashing green)[reference:16].</li>
+                        <li><strong>Power:</strong> The two wires carry both power and data. There is no separate data pair[reference:17].</li>
+                      </ul>
+
+                      <h4 className="font-bold text-lg text-orange-600 dark:text-orange-400 mt-6">2. Network & Addressing (Critical)</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>IP Hosts:</strong> The Gate/Door Station (VTO) and Indoor Monitor (VTH) both have IP addresses. They must be on the <strong>same subnet</strong> as your router[reference:18].</li>
+                        <li><strong>SIP Relationship:</strong> The Door Station acts as a SIP server. The Indoor Monitor registers to it. Ensure the SIP settings match on both devices[reference:19].</li>
+                        <li><strong>Internet Path:</strong> The Door Station needs a working internet path for remote app access (DMSS app)[reference:20].</li>
+                      </ul>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-orange-600 dark:text-orange-400">3. Initialization & Configuration</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Power On:</strong> Do not connect the power adapter while it is powered on. Ensure the ambient voltage is stable[reference:21][reference:22].</li>
+                        <li><strong>PC Network:</strong> Make sure your PC's IP address is on the same network segment as the VTO before accessing the web interface[reference:23].</li>
+                        <li><strong>Initialization:</strong> On the "Device Init" page, enter and confirm a strong password for the device[reference:24].</li>
+                        <li><strong>App Setup:</strong> Use the DMSS app (or web UI) to configure basic settings, access control, card settings, and network settings[reference:25].</li>
+                      </ul>
+
+                      <h4 className="font-bold text-lg text-orange-600 dark:text-orange-400 mt-6">4. Commissioning</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li>Test a call from the VTO to the VTH.</li>
+                        <li>Test remote unlock via the app and the indoor monitor.</li>
+                        <li>Test RFID card / PIN unlock on the VTO keypad[reference:26].</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Hikvision Access Control Guide */}
+              {appData.selectedBrand === 'hikvision' && appData.selectedGuide === 'access' && (
+                <div className={`p-6 md:p-8 rounded-2xl border ${bgCard}`}>
+                  <h3 className="text-2xl font-bold mb-6 border-b pb-4 dark:border-gray-700 flex items-center space-x-2"><DoorOpen className="w-6 h-6 text-emerald-500" /> <span>Hikvision Access Control Wiring & Setup</span></h3>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-emerald-600 dark:text-emerald-400">1. System Components & Safety</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Six Parts:</strong> Reader, Controller, Lock, Exit Button, Door Contact, and Power Supply[reference:27].</li>
+                        <li><strong>Fail-Safe vs Fail-Secure:</strong> A Magnetic Lock is typically <strong>Fail-Safe</strong> (unlocks when power is removed). An Electric Strike is typically <strong>Fail-Secure</strong> (stays locked when power is removed). Choose based on fire code requirements for egress doors[reference:28].</li>
+                        <li><strong>Diode Protection:</strong> Highly recommended to install an FR107 diode across the lock terminals to prevent back EMF from damaging the controller relay[reference:29].</li>
+                      </ul>
+
+                      <h4 className="font-bold text-lg text-emerald-600 dark:text-emerald-400 mt-6">2. Wiring the Lock</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Maglock (Fail-Safe):</strong> Connect Maglock (+) to Controller <strong>NC</strong> (Normally Closed). Connect Maglock (-) to Power Supply (-). Connect Controller <strong>COM</strong> to Power Supply (+). The lock is powered and locked. When a valid card is read, the controller breaks the circuit, and the lock releases[reference:30].</li>
+                        <li><strong>Power:</strong> The lock requires its own <strong>12V DC external power supply</strong>. Do not power it directly from the controller[reference:31].</li>
+                      </ul>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-emerald-600 dark:text-emerald-400 mt-6">3. Wiring the Reader</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li>Connect the reader's data lines (Wiegand D0/D1 or RS485) and power to the controller[reference:32].</li>
+                        <li><strong>Wiegand:</strong> Typically uses Green (D0) and White (D1). The controller provides 12V and GND to the reader.</li>
+                        <li><strong>RS485:</strong> Typically uses Yellow (485-) and Purple (485+).</li>
+                      </ul>
+
+                      <h4 className="font-bold text-lg text-emerald-600 dark:text-emerald-400 mt-6">4. Commissioning Checklist</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li>Test valid card/fingerprint/face -> Door unlocks.</li>
+                        <li>Test Exit Button -> Door unlocks.</li>
+                        <li>Test Door Contact -> System monitors if the door is left open.</li>
+                        <li><strong>Failover Test:</strong> Cut power to the system. If it's a Fail-Safe lock, the door must open. If it's Fail-Secure, the door must remain locked[reference:33][reference:34].</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Dahua Access Control Guide */}
+              {appData.selectedBrand === 'dahua' && appData.selectedGuide === 'access' && (
+                <div className={`p-6 md:p-8 rounded-2xl border ${bgCard}`}>
+                  <h3 className="text-2xl font-bold mb-6 border-b pb-4 dark:border-gray-700 flex items-center space-x-2"><DoorOpen className="w-6 h-6 text-emerald-500" /> <span>Dahua Wiegand Reader & Controller Wiring</span></h3>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-emerald-600 dark:text-emerald-400">1. Wiring the Wiegand Reader</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Step 1:</strong> Wire the Access Controller to a <strong>12V DC power supply</strong>[reference:35].</li>
+                        <li><strong>Step 2:</strong> Route the interface cable from the reader to the access controller. Refer to the wiring diagram below[reference:36].</li>
+                        <li><strong>Wiring Diagram (Dahua Card Reader):</strong>
+                          <br/>- <strong>Red:</strong> 12V Power
+                          <br/>- <strong>Black:</strong> GND
+                          <br/>- <strong>Green:</strong> D0 (Wiegand Data 0)
+                          <br/>- <strong>White:</strong> D1 (Wiegand Data 1)
+                          <br/>- <strong>Blue:</strong> Case (Tamper)
+                          <br/>- <strong>Brown:</strong> LED Control[reference:37].</li>
+                        <li><strong>Note:</strong> If using Dahua cards/fobs, ensure they are <strong>13.56MHz</strong> (Mifare)[reference:38].</li>
+                      </ul>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h4 className="font-bold text-lg text-emerald-600 dark:text-emerald-400 mt-6">2. Controller Configuration</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Step 3:</strong> After wiring, power up the access controller[reference:39].</li>
+                        <li><strong>Step 4:</strong> Connect the controller to the network and access it from a PC on the same local network. Follow the manufacturer's user guide to set up the controller, create users, and assign permissions[reference:40].</li>
+                      </ul>
+
+                      <h4 className="font-bold text-lg text-emerald-600 dark:text-emerald-400 mt-6">3. Testing</h4>
+                      <ul className="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Step 5:</strong> Once configured, test the reader. Scan a valid card. The reader should beep, and the LED should turn <strong>Green</strong> to indicate access is granted. The controller will then trigger the lock relay to open the door[reference:41].</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </motion.div>
+          )}
+
+          {/* ... (All other existing views remain exactly the same) ... */}
 
           {currentView === 'intruder-alarm' && (
             <motion.div key="intruder-alarm" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
