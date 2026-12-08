@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, ShieldOff
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield
 } from 'lucide-react';
 
 const CATALOG = {
@@ -87,6 +87,16 @@ const CATALOG = {
     earthRod: { name: 'Copper Earth Rod', price: 800 },
     warningSign: { name: 'Warning Signs (Pack)', price: 400 }
   },
+  intruderAlarm: { // NEW: Intruder Alarm
+    panel4: { name: '4-Zone Alarm Panel', price: 4500 },
+    panel8: { name: '8-Zone Alarm Panel', price: 7500 },
+    panel16: { name: '16-Zone Alarm Panel', price: 11000 },
+    pir: { name: 'PIR Motion Sensor', price: 1200 },
+    contact: { name: 'Door/Window Magnetic Contact', price: 600 },
+    siren: { name: 'External Siren & Strobe', price: 2500 },
+    keypad: { name: 'LCD Remote Keypad', price: 3500 },
+    remote: { name: 'Remote Control Fob', price: 800 }
+  },
   labor: { diy: { name: 'Supply Only', price: 0 }, basic: { name: 'Basic Install', price: 4500 } },
   cabling: { cat6Box: { name: 'Cat6 Box (305m)', price: 19500 }, keystone: { name: 'Keystone', price: 150 }, faceplate: { name: 'Faceplate', price: 200 }, patchPanel: { name: '24-Port Panel', price: 4500 }, patchCord: { name: 'Patch Cord', price: 450 }, laborPerDrop: { name: 'Labor Per Drop', price: 1500 } }
 };
@@ -123,7 +133,8 @@ const defaultState = {
   acData: { doors: 1, lock: 'magLock', entry: 'rfidReader', exit: 'exitButton', psu: 'psu12v', controller: 'singleDoorCtrl' },
   intercomData: { doorStations: 1, indoorMonitors: 1, powerSupply: 1, lock: 1 },
   fireAlarmData: { panel: 'panel4', smoke: 4, heat: 2, mcp: 2, sounder: 2, battery: 2 },
-  fenceData: { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 }, // NEW: Electric Fence
+  fenceData: { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 },
+  intruderData: { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 }, // NEW
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -298,14 +309,24 @@ export default function App() {
   const fenceSirenPrice = getPrice('electricFence', 'siren') * fenceData.sirens;
   const fenceEarthPrice = getPrice('electricFence', 'earthRod') * fenceData.earthRods;
   const fenceSignPrice = getPrice('electricFence', 'warningSign') * fenceData.signs;
-  
   const fenceTotal = fenceEnergizerPrice + fenceWirePrice + fencePostPrice + fenceInsulatorPrice + fenceSirenPrice + fenceEarthPrice + fenceSignPrice;
+
+  // Intruder Alarm Calculation
+  const intruderData = appData.intruderData || { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 };
+  const intruderPanelPrice = getPrice('intruderAlarm', intruderData.panel);
+  const intruderPirPrice = getPrice('intruderAlarm', 'pir') * intruderData.pir;
+  const intruderContactPrice = getPrice('intruderAlarm', 'contact') * intruderData.contact;
+  const intruderSirenPrice = getPrice('intruderAlarm', 'siren') * intruderData.siren;
+  const intruderKeypadPrice = getPrice('intruderAlarm', 'keypad') * intruderData.keypad;
+  const intruderRemotePrice = getPrice('intruderAlarm', 'remote') * intruderData.remote;
+  
+  const intruderTotal = intruderPanelPrice + intruderPirPrice + intruderContactPrice + intruderSirenPrice + intruderKeypadPrice + intruderRemotePrice;
 
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
   const transportTotal = Math.round(fuelCost + appData.transportFee);
   
-  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal + intercomTotal + fireAlarmTotal + fenceTotal;
+  const totalCCTV = camPrice + recorderPrice + storagePrice + cablePrice + accPrice + materialsTotal + laborPrice + transportTotal + acTotal + intercomTotal + fireAlarmTotal + fenceTotal + intruderTotal;
   const balanceDue = totalCCTV - appData.depositPaid;
 
   const calculateCabling = () => {
@@ -561,6 +582,11 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Electric Fence</h3>
                 <p className={`text-xs ${textMuted}`}>Perimeter security & energizers.</p>
               </TiltCard>
+              <TiltCard onClick={() => setCurrentView('intruder-alarm')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
+                <ShieldAlert className="w-8 h-8 text-amber-600 mb-3" />
+                <h3 className="text-lg font-bold mb-1">Intruder Alarm</h3>
+                <p className={`text-xs ${textMuted}`}>Burglar alarms & motion sensors.</p>
+              </TiltCard>
               <TiltCard onClick={() => setCurrentView('cabling-planner')} className={`p-4 border shadow-sm hover:shadow-2xl ${bgCard}`}>
                 <Network className="w-8 h-8 text-blue-500 mb-3" />
                 <h3 className="text-lg font-bold mb-1">Cabling Planner</h3>
@@ -596,6 +622,84 @@ export default function App() {
                 <h3 className="text-lg font-bold mb-1">Hardware Prices</h3>
                 <p className={`text-xs ${textMuted}`}>Update costs & margins.</p>
               </TiltCard>
+            </motion.div>
+          )}
+
+          {currentView === 'intruder-alarm' && (
+            <motion.div key="intruder-alarm" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">Intruder Alarm Configurator</h2>
+                  <p className={textMuted}>Design and quote burglar alarm systems.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><ShieldAlert className="w-5 h-5 text-amber-600" /> <span>System Configuration</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Alarm Control Panel</label>
+                        <select value={appData.intruderData?.panel || 'panel4'} onChange={e => updateData('intruderData', { ...appData.intruderData, panel: e.target.value })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          {Object.entries(CATALOG.intruderAlarm).filter(([k]) => k.includes('panel')).map(([k, v]) => (
+                            <option key={k} value={k}>{v.name} - {formatKES(v.price)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Keypad</label>
+                        <input type="number" min="0" value={appData.intruderData?.keypad || 0} onChange={e => updateData('intruderData', { ...appData.intruderData, keypad: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intruderAlarm', 'keypad'))} each</p>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">PIR Motion Sensors</label>
+                        <input type="number" min="0" value={appData.intruderData?.pir || 0} onChange={e => updateData('intruderData', { ...appData.intruderData, pir: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intruderAlarm', 'pir'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Magnetic Contacts</label>
+                        <input type="number" min="0" value={appData.intruderData?.contact || 0} onChange={e => updateData('intruderData', { ...appData.intruderData, contact: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intruderAlarm', 'contact'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">External Siren</label>
+                        <input type="number" min="0" value={appData.intruderData?.siren || 0} onChange={e => updateData('intruderData', { ...appData.intruderData, siren: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intruderAlarm', 'siren'))} each</p>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Remote Fobs</label>
+                        <input type="number" min="0" value={appData.intruderData?.remote || 0} onChange={e => updateData('intruderData', { ...appData.intruderData, remote: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">{formatKES(getPrice('intruderAlarm', 'remote'))} each</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><FileSpreadsheet className="w-5 h-5 text-green-500" /> <span>Alarm Summary</span></h3>
+                  <div className={`space-y-2 text-sm ${textMuted}`}>
+                    <div className="flex justify-between"><span>Control Panel:</span> <span className={textMain}>{formatKES(intruderPanelPrice)}</span></div>
+                    {intruderData.keypad > 0 && <div className="flex justify-between"><span>Keypad ({intruderData.keypad}x):</span> <span className={textMain}>{formatKES(intruderKeypadPrice)}</span></div>}
+                    {intruderData.pir > 0 && <div className="flex justify-between"><span>PIR Sensors ({intruderData.pir}x):</span> <span className={textMain}>{formatKES(intruderPirPrice)}</span></div>}
+                    {intruderData.contact > 0 && <div className="flex justify-between"><span>Contacts ({intruderData.contact}x):</span> <span className={textMain}>{formatKES(intruderContactPrice)}</span></div>}
+                    {intruderData.siren > 0 && <div className="flex justify-between"><span>Sirens ({intruderData.siren}x):</span> <span className={textMain}>{formatKES(intruderSirenPrice)}</span></div>}
+                    {intruderData.remote > 0 && <div className="flex justify-between"><span>Remote Fobs ({intruderData.remote}x):</span> <span className={textMain}>{formatKES(intruderRemotePrice)}</span></div>}
+                  </div>
+                  <motion.div animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="mt-4 p-4 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white">
+                    <p className="text-sm opacity-80">Intruder Alarm Total</p>
+                    <p className="text-3xl font-bold">{formatKES(intruderTotal)}</p>
+                  </motion.div>
+                  <p className="text-xs text-center mt-4 text-gray-500">This total is automatically added to your Main Quote.</p>
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('cctv-planner')} className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-lg flex items-center justify-center space-x-2 hover:bg-blue-700"><Printer className="w-5 h-5" /> <span>Go to Main Quote</span></motion.button>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -1624,6 +1728,9 @@ export default function App() {
                   {fenceTotal > 0 && (
                     <div className="flex justify-between"><span>Electric Fence:</span> <span className={textMain}>{formatKES(fenceTotal)}</span></div>
                   )}
+                  {intruderTotal > 0 && (
+                    <div className="flex justify-between"><span>Intruder Alarm:</span> <span className={textMain}>{formatKES(intruderTotal)}</span></div>
+                  )}
                   <div className="flex justify-between"><span>Labor:</span> <span className={textMain}>{formatKES(laborPrice)}</span></div>
                   <div className="flex justify-between text-red-500"><span>Transport:</span> <span>{formatKES(transportTotal)}</span></div>
                 </div>
@@ -1671,6 +1778,7 @@ export default function App() {
                       {intercomTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Video Intercom System</td><td style={{ textAlign: 'right' }}>{formatKES(intercomTotal)}</td></tr>}
                       {fireAlarmTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Fire Alarm System</td><td style={{ textAlign: 'right' }}>{formatKES(fireAlarmTotal)}</td></tr>}
                       {fenceTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Electric Fence System</td><td style={{ textAlign: 'right' }}>{formatKES(fenceTotal)}</td></tr>}
+                      {intruderTotal > 0 && <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Intruder Alarm System</td><td style={{ textAlign: 'right' }}>{formatKES(intruderTotal)}</td></tr>}
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Installation Labor</td><td style={{ textAlign: 'right' }}>{formatKES(laborPrice)}</td></tr>
                       <tr style={{ borderBottom: '1px solid #eee' }}><td style={{ padding: '8px 0' }}>Transport & Logistics</td><td style={{ textAlign: 'right' }}>{formatKES(transportTotal)}</td></tr>
                     </tbody>
@@ -1718,6 +1826,7 @@ export default function App() {
                       {intercomTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Video Intercom System</span></li>}
                       {fireAlarmTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Fire Alarm System Included</span></li>}
                       {fenceTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Electric Fence Perimeter Security</span></li>}
+                      {intruderTotal > 0 && <li className="flex items-center space-x-3"><ShieldCheck className="w-6 h-6 text-green-500" /> <span>Intruder Alarm System Included</span></li>}
                     </ul>
                   </div>
                   <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col justify-center items-center text-center">
