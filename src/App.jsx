@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, BookOpen, ChevronLeft
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, BookOpen, ChevronLeft, PlugZap
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -29,6 +29,7 @@ const CATEGORIES = [
       { id: 'cctv-planner', name: 'CCTV Configurator', desc: 'Quote systems and calculate FOV', icon: Camera, color: 'text-orange-500' },
       { id: 'access-control', name: 'Access Control', desc: 'Quote maglocks, readers & doors', icon: DoorOpen, color: 'text-emerald-500' },
       { id: 'intercom-planner', name: 'Video Intercom', desc: 'Quote door stations & monitors', icon: Phone, color: 'text-indigo-500' },
+      { id: 'power-calculator', name: 'Power Supply (PSU)', desc: 'Calculate total load & PSU size', icon: PlugZap, color: 'text-yellow-500' },
       { id: 'fire-alarm', name: 'Fire Alarm', desc: 'Quote panels, detectors & sounders', icon: Flame, color: 'text-red-500' },
       { id: 'electric-fence', name: 'Electric Fence', desc: 'Perimeter security & energizers', icon: Shield, color: 'text-teal-600' },
       { id: 'intruder-alarm', name: 'Intruder Alarm', desc: 'Burglar alarms & motion sensors', icon: ShieldAlert, color: 'text-amber-600' },
@@ -189,6 +190,7 @@ const defaultState = {
   fireAlarmData: { panel: 'panel4', smoke: 4, heat: 2, mcp: 2, sounder: 2, battery: 2 },
   fenceData: { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 },
   intruderData: { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 },
+  powerData: { camsQty: 4, camsAmp: 0.5, dvrAmp: 2, acLocksQty: 0, acLockAmp: 0.5, additionalAmps: 0 }, // NEW
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -377,6 +379,13 @@ export default function App() {
   const intruderKeypadPrice = getPrice('intruderAlarm', 'keypad') * intruderData.keypad;
   const intruderRemotePrice = getPrice('intruderAlarm', 'remote') * intruderData.remote;
   const intruderTotal = intruderPanelPrice + intruderPirPrice + intruderContactPrice + intruderSirenPrice + intruderKeypadPrice + intruderRemotePrice;
+
+  // Power Calculator Logic
+  const powerData = appData.powerData || { camsQty: 4, camsAmp: 0.5, dvrAmp: 2, acLocksQty: 0, acLockAmp: 0.5, additionalAmps: 0 };
+  const totalCCTVAmps = (powerData.camsQty * powerData.camsAmp) + powerData.dvrAmp;
+  const totalACAmps = (powerData.acLocksQty * powerData.acLockAmp);
+  const totalAmps = totalCCTVAmps + totalACAmps + powerData.additionalAmps;
+  const recommendedAmps = totalAmps * 1.2; // 20% headroom
 
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
@@ -683,6 +692,83 @@ export default function App() {
             </motion.div>
           )}
 
+          {/* NEW: Power Calculator */}
+          {currentView === 'power-calculator' && (
+            <motion.div key="power-calculator" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">Power Supply (PSU) Calculator</h2>
+                  <p className={textMuted}>Calculate total load and recommended PSU size.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Camera className="w-5 h-5 text-orange-500" /> <span>CCTV Load</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Number of Cameras</label>
+                        <input type="number" min="0" value={powerData.camsQty} onChange={e => updateData('powerData', { ...powerData, camsQty: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Amps per Camera (A)</label>
+                        <input type="number" min="0" step="0.1" value={powerData.camsAmp} onChange={e => updateData('powerData', { ...powerData, camsAmp: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">Typical: 0.3A - 0.5A (IR on)</p>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="text-xs font-bold mb-1 block">DVR / NVR Amps (A)</label>
+                        <input type="number" min="0" step="0.1" value={powerData.dvrAmp} onChange={e => updateData('powerData', { ...powerData, dvrAmp: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">Typical: 2A - 3A</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><DoorOpen className="w-5 h-5 text-emerald-500" /> <span>Access Control Load</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Number of Maglocks/Strikes</label>
+                        <input type="number" min="0" value={powerData.acLocksQty} onChange={e => updateData('powerData', { ...powerData, acLocksQty: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Amps per Lock (A)</label>
+                        <input type="number" min="0" step="0.1" value={powerData.acLockAmp} onChange={e => updateData('powerData', { ...powerData, acLockAmp: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">Typical: 0.3A - 0.5A per lock</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><PlugZap className="w-5 h-5 text-yellow-500" /> <span>Additional Load</span></h3>
+                    <div>
+                      <label className="text-xs font-bold mb-1 block">Additional Amps (A)</label>
+                      <input type="number" min="0" step="0.1" value={powerData.additionalAmps} onChange={e => updateData('powerData', { ...powerData, additionalAmps: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Activity className="w-5 h-5 text-green-500" /> <span>PSU Calculation</span></h3>
+                  <div className={`space-y-2 text-sm ${textMuted}`}>
+                    <div className="flex justify-between"><span>Total CCTV Load:</span> <span className={textMain}>{totalCCTVAmps.toFixed(1)} A</span></div>
+                    <div className="flex justify-between"><span>Total AC Load:</span> <span className={textMain}>{totalACAmps.toFixed(1)} A</span></div>
+                    <div className="flex justify-between"><span>Additional Load:</span> <span className={textMain}>{powerData.additionalAmps.toFixed(1)} A</span></div>
+                    <div className="flex justify-between border-t pt-2 mt-2 dark:border-gray-700"><span className="font-bold text-main">Total Continuous Load:</span> <span className="font-bold text-orange-500">{totalAmps.toFixed(1)} A</span></div>
+                  </div>
+                  <motion.div animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 3 }} className="mt-4 p-4 rounded-xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white">
+                    <p className="text-sm opacity-80">Recommended PSU Size (20% headroom)</p>
+                    <p className="text-3xl font-bold">{Math.ceil(recommendedAmps)} A</p>
+                  </motion.div>
+                  <p className="text-xs text-center mt-4 text-gray-500">A 12V {Math.ceil(recommendedAmps)}A power supply is recommended.</p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {currentView === 'installation-guides' && (
             <motion.div key="installation-guides" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-6xl mx-auto space-y-6 pb-20">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
@@ -888,8 +974,6 @@ export default function App() {
             </motion.div>
           )}
 
-          {/* ... (All other existing views remain exactly the same) ... */}
-          
           {currentView === 'intruder-alarm' && (
             <motion.div key="intruder-alarm" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
               <div className="flex justify-between items-center mb-4">
