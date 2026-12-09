@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, BookOpen, ChevronLeft, PlugZap, Radio
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, BookOpen, ChevronLeft, PlugZap
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -45,7 +45,6 @@ const CATEGORIES = [
       { id: 'cabling-planner', name: 'Cabling Planner', desc: 'Cat6 BOM and printable labels', icon: Network, color: 'text-blue-500' },
       { id: 'rack-builder', name: 'Rack Builder', desc: 'Visual 42U server rack diagram', icon: Server, color: 'text-pink-500' },
       { id: 'ip-tracker', name: 'IP & VLAN Tracker', desc: 'Manage static IPs', icon: Globe, color: 'text-cyan-500' },
-      { id: 'wireless-planner', name: 'Wireless Bridge Link', desc: 'PtP link & Fresnel zone calc', icon: Radio, color: 'text-purple-500' },
     ]
   },
   {
@@ -75,8 +74,24 @@ const CATEGORIES = [
 ];
 
 const CATALOG = {
-  dvrs: { hik4: { name: 'Hikvision 4-Ch DVR', price: 5700 }, hik8: { name: 'Hikvision 8-Ch DVR', price: 8500 } },
-  nvrs: { hik4: { name: 'Hikvision 4-Ch NVR', price: 8500 }, hik8: { name: 'Hikvision 8-Ch NVR', price: 12500 } },
+  dvrs: { 
+    hik4: { name: 'Hikvision 4-Ch DVR', price: 5700 }, 
+    hik8: { name: 'Hikvision 8-Ch DVR', price: 8500 }, 
+    hik16: { name: 'Hikvision 16-Ch DVR', price: 15000 },
+    dahua4: { name: 'Dahua 4-Ch DVR', price: 5500 }, 
+    dahua8: { name: 'Dahua 8-Ch DVR', price: 8000 }, 
+    dahua16: { name: 'Dahua 16-Ch DVR', price: 14500 }
+  },
+  nvrs: { 
+    hik4: { name: 'Hikvision 4-Ch NVR', price: 8500 }, 
+    hik8: { name: 'Hikvision 8-Ch NVR', price: 12500 }, 
+    hik16: { name: 'Hikvision 16-Ch NVR', price: 22000 },
+    dahua4: { name: 'Dahua 4-Ch NVR', price: 8000 }, 
+    dahua8: { name: 'Dahua 8-Ch NVR', price: 12000 }, 
+    dahua16: { name: 'Dahua 16-Ch NVR', price: 21000 },
+    hk4: { name: 'Hilook 4-Ch NVR', price: 6500 }, 
+    hk8: { name: 'Hilook 8-Ch NVR', price: 9500 }
+  },
   cameras: {
     analogBullet: { name: 'Analog Bullet', price: 1700, type: 'Analog', shape: 'Bullet', desc: 'Best for outdoor perimeters.' },
     analogDome: { name: 'Analog Dome', price: 1600, type: 'Analog', shape: 'Dome', desc: 'Best for indoor ceilings.' },
@@ -184,7 +199,7 @@ const defaultChecklist = [
 
 const defaultState = {
   clientName: '', clientPhone: '',
-  systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6',
+  systemType: 'Analog', cameraShape: 'Bullet', quantity: 4, cableLength: 50, selectedStorage: 'hdd500', lensType: '3.6', selectedRecorder: 'hik4',
   selectedMaterials: { screws: 1, trunking: 10, zipTies: 1 }, 
   acData: { doors: 1, lock: 'magLock', entry: 'rfidReader', exit: 'exitButton', psu: 'psu12v', controller: 'singleDoorCtrl' },
   intercomData: { doorStations: 1, indoorMonitors: 1, powerSupply: 1, lock: 1 },
@@ -192,7 +207,6 @@ const defaultState = {
   fenceData: { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 },
   intruderData: { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 },
   powerData: { camsQty: 4, camsAmp: 0.5, dvrAmp: 2, acLocksQty: 0, acLockAmp: 0.5, additionalAmps: 0 },
-  wirelessData: { distance: 5, frequency: 5.8, antennaGain: 24 }, // NEW
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -296,7 +310,7 @@ export default function App() {
 
   const getPrice = (category, key) => {
     if (appData.hardwarePrices?.[category]?.[key] !== undefined) return appData.hardwarePrices[category][key];
-    return CATALOG[category][key].price ?? CATALOG[category][key];
+    return CATALOG[category][key]?.price ?? CATALOG[category][key];
   };
 
   const updatePrice = (category, key, newPrice) => {
@@ -325,7 +339,9 @@ export default function App() {
   const formatKES = (amount) => `KSh ${Math.round(amount).toLocaleString()}`;
 
   const camPrice = getPrice('cameras', selectedCameraKey) * appData.quantity;
-  const recorderPrice = appData.systemType === 'Analog' ? getPrice('dvrs', 'hik4') : getPrice('nvrs', 'hik4');
+  const recorderPrice = appData.systemType === 'Analog' 
+    ? getPrice('dvrs', appData.selectedRecorder || 'hik4') 
+    : getPrice('nvrs', appData.selectedRecorder || 'hik4');
   const storagePrice = getPrice('storage', appData.selectedStorage);
   const cablePrice = appData.cableLength * (appData.systemType === 'Analog' ? getPrice('accessories', 'rg59') : getPrice('accessories', 'cat6'));
   const accPrice = appData.systemType === 'Analog' ? (getPrice('accessories', 'psu') + getPrice('accessories', 'connectors')) : 0;
@@ -553,24 +569,6 @@ export default function App() {
   };
   const solarCalc = getSolarRequirements();
 
-  // NEW: Wireless Link Calculator Logic
-  const getWirelessLink = () => {
-    const dist = appData.wirelessData?.distance || 5; // km
-    const freq = appData.wirelessData?.frequency || 5.8; // GHz
-    
-    // Free Space Path Loss (FSPL) in dB
-    // Formula: 20*log10(d_km) + 20*log10(f_GHz) + 92.45
-    const fspl = (20 * Math.log10(dist)) + (20 * Math.log10(freq)) + 92.45;
-    
-    // Fresnel Zone Radius at midpoint (meters)
-    // Formula: 8.656 * sqrt(D_km / f_GHz)
-    const fresnelRadius = 8.656 * Math.sqrt(dist / freq);
-    const minClearance = fresnelRadius * 0.6; // 60% clearance rule
-    
-    return { fspl: fspl.toFixed(1), fresnelRadius: fresnelRadius.toFixed(2), minClearance: minClearance.toFixed(2) };
-  };
-  const wirelessCalc = getWirelessLink();
-
   const pinoutT568B = [
     { p: 1, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' }, { p: 2, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
     { p: 3, c: 'Green/White', bg: 'bg-green-200', text: 'text-green-900' }, { p: 4, c: 'Blue', bg: 'bg-blue-500', text: 'text-white' },
@@ -711,87 +709,6 @@ export default function App() {
             </motion.div>
           )}
 
-          {/* NEW: Wireless Bridge Planner */}
-          {currentView === 'wireless-planner' && (
-            <motion.div key="wireless-planner" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
-              <div className="flex justify-between items-center mb-4">
-                <div>
-                  <h2 className="text-3xl font-extrabold tracking-tight">Wireless Bridge Link Planner</h2>
-                  <p className={textMuted}>Calculate Free Space Path Loss and Fresnel Zone clearance.</p>
-                </div>
-                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
-                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
-                </motion.button>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 space-y-6">
-                  <div className={`p-6 rounded-xl border ${bgCard}`}>
-                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Radio className="w-5 h-5 text-purple-500" /> <span>Link Parameters</span></h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div>
-                        <label className="text-xs font-bold mb-1 block">Distance (km)</label>
-                        <input type="number" min="0.1" step="0.1" value={appData.wirelessData?.distance || 5} onChange={e => updateData('wirelessData', { ...appData.wirelessData, distance: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold mb-1 block">Frequency (GHz)</label>
-                        <select value={appData.wirelessData?.frequency || 5.8} onChange={e => updateData('wirelessData', { ...appData.wirelessData, frequency: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`}>
-                          <option value={2.4}>2.4 GHz (Long Range)</option>
-                          <option value={5.2}>5.2 GHz</option>
-                          <option value={5.8}>5.8 GHz (Standard PtP)</option>
-                          <option value={60}>60 GHz (Short Range)</option>
-                        </select>
-                      </div>
-                      <div className="md:col-span-2">
-                        <label className="text-xs font-bold mb-1 block">Antenna Gain (dBi)</label>
-                        <input type="number" min="0" value={appData.wirelessData?.antennaGain || 24} onChange={e => updateData('wirelessData', { ...appData.wirelessData, antennaGain: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
-                        <p className="text-xs text-gray-500 mt-1">Typical Dish: 24dBi - 30dBi</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={`p-6 rounded-xl border ${bgCard}`}>
-                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Activity className="w-5 h-5 text-yellow-500" /> <span>Fresnel Zone Visualization</span></h3>
-                    <div className="relative h-48 bg-gray-200 dark:bg-gray-900 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-700 flex items-center justify-center">
-                      <div className="absolute left-4 bottom-4 w-8 h-8 bg-blue-500 rounded-full shadow-lg z-10 flex items-center justify-center text-white text-xs font-bold">A</div>
-                      <div className="absolute right-4 bottom-4 w-8 h-8 bg-green-500 rounded-full shadow-lg z-10 flex items-center justify-center text-white text-xs font-bold">B</div>
-                      <div className="absolute bottom-8 left-12 right-12 h-1 bg-gray-400 dark:bg-gray-600"></div>
-                      <motion.div 
-                        initial={{ height: 0 }}
-                        animate={{ height: `${(wirelessCalc.fresnelRadius / 15) * 100}px` }} 
-                        transition={{ type: 'spring' }}
-                        className="absolute bottom-8 left-1/2 -translate-x-1/2 w-32 border-t-2 border-dashed border-purple-500 bg-purple-500/20 rounded-t-full"
-                        style={{ maxHeight: '100px' }}
-                      />
-                      <div className="absolute top-2 text-center w-full">
-                        <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-white dark:bg-gray-800 px-2 py-1 rounded-full">Clearance Needed</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
-                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Wifi className="w-5 h-5 text-green-500" /> <span>Link Results</span></h3>
-                  <div className={`space-y-4 text-sm ${textMuted}`}>
-                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-blue-50' : 'bg-blue-900/20'}`}>
-                      <p className="text-xs text-gray-500 mb-1">Free Space Path Loss</p>
-                      <p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">{wirelessCalc.fspl} dB</p>
-                    </div>
-                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-purple-50' : 'bg-purple-900/20'}`}>
-                      <p className="text-xs text-gray-500 mb-1">Fresnel Zone Radius</p>
-                      <p className="text-3xl font-extrabold text-purple-600 dark:text-purple-400">{wirelessCalc.fresnelRadius} m</p>
-                    </div>
-                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-green-50' : 'bg-green-900/20'}`}>
-                      <p className="text-xs text-gray-500 mb-1">Minimum Clearance (60%)</p>
-                      <p className="text-3xl font-extrabold text-green-600 dark:text-green-400">{wirelessCalc.minClearance} m</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* NEW: Power Calculator */}
           {currentView === 'power-calculator' && (
             <motion.div key="power-calculator" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
               <div className="flex justify-between items-center mb-4">
@@ -1990,17 +1907,44 @@ export default function App() {
                 <div className={`p-6 rounded-xl border ${bgCard}`}>
                   <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Settings className="w-5 h-5 text-blue-500" /> <span>System Configuration</span></h3>
                   <div className="flex space-x-4 mb-6">
-                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => updateData('systemType', 'Analog')} className={`flex-1 py-3 rounded-lg font-bold border-2 ${appData.systemType === 'Analog' ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20 text-orange-600' : `border-transparent ${bgInput}`}`}>Analog (DVR)</motion.button>
-                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => updateData('systemType', 'IP')} className={`flex-1 py-3 rounded-lg font-bold border-2 ${appData.systemType === 'IP' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600' : `border-transparent ${bgInput}`}`}>IP (NVR)</motion.button>
+                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => { updateData('systemType', 'Analog'); updateData('selectedRecorder', 'hik4'); }} className={`flex-1 py-3 rounded-lg font-bold border-2 ${appData.systemType === 'Analog' ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20 text-orange-600' : `border-transparent ${bgInput}`}`}>Analog (DVR)</motion.button>
+                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => { updateData('systemType', 'IP'); updateData('selectedRecorder', 'hik4'); }} className={`flex-1 py-3 rounded-lg font-bold border-2 ${appData.systemType === 'IP' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600' : `border-transparent ${bgInput}`}`}>IP (NVR)</motion.button>
                   </div>
                   <div className="flex space-x-4 mb-6">
                     <motion.button whileTap={{ scale: 0.95 }} onClick={() => updateData('cameraShape', 'Bullet')} className={`flex-1 py-3 rounded-lg font-bold border-2 ${appData.cameraShape === 'Bullet' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600' : `border-transparent ${bgInput}`}`}>Bullet Shape</motion.button>
                     <motion.button whileTap={{ scale: 0.95 }} onClick={() => updateData('cameraShape', 'Dome')} className={`flex-1 py-3 rounded-lg font-bold border-2 ${appData.cameraShape === 'Dome' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600' : `border-transparent ${bgInput}`}`}>Dome Shape</motion.button>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div><label className={`text-xs mb-1 ${textMuted}`}>Quantity</label><input type="number" value={appData.quantity} onChange={e => updateData('quantity', Number(e.target.value))} className={`w-full px-3 py-2 rounded border ${bgInput}`} /></div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label className={`text-xs mb-1 ${textMuted}`}>Recorder Model</label>
+                      <select 
+                        value={appData.selectedRecorder || 'hik4'} 
+                        onChange={e => updateData('selectedRecorder', e.target.value)} 
+                        className={`w-full px-3 py-2 rounded border ${bgInput}`}
+                      >
+                        {appData.systemType === 'Analog' 
+                          ? Object.entries(CATALOG.dvrs).map(([k, v]) => (
+                              <option key={k} value={k}>{v.name} - {formatKES(getPrice('dvrs', k))}</option>
+                            ))
+                          : Object.entries(CATALOG.nvrs).map(([k, v]) => (
+                              <option key={k} value={k}>{v.name} - {formatKES(getPrice('nvrs', k))}</option>
+                            ))
+                        }
+                      </select>
+                    </div>
+                    <div>
+                      <label className={`text-xs mb-1 ${textMuted}`}>Camera Quantity</label>
+                      <input type="number" value={appData.quantity} onChange={e => updateData('quantity', Number(e.target.value))} className={`w-full px-3 py-2 rounded border ${bgInput}`} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div><label className={`text-xs mb-1 ${textMuted}`}>Cable (m)</label><input type="number" value={appData.cableLength} onChange={e => updateData('cableLength', Number(e.target.value))} className={`w-full px-3 py-2 rounded border ${bgInput}`} /></div>
-                    <div><label className={`text-xs mb-1 ${textMuted}`}>Storage</label><select value={appData.selectedStorage} onChange={e => updateData('selectedStorage', e.target.value)} className={`w-full px-3 py-2 rounded border ${bgInput}`}><option value="hdd500">500GB HDD</option><option value="hdd1tb">1TB HDD</option><option value="hdd2tb">2TB HDD</option></select></div>
+                    <div>
+                      <label className={`text-xs mb-1 ${textMuted}`}>Storage</label>
+                      <select value={appData.selectedStorage} onChange={e => updateData('selectedStorage', e.target.value)} className={`w-full px-3 py-2 rounded border ${bgInput}`}>
+                        <option value="hdd500">500GB HDD</option><option value="hdd1tb">1TB HDD</option><option value="hdd2tb">2TB HDD</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
 
