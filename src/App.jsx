@@ -15,7 +15,7 @@ import {
   FolderOpen, Save, Bookmark, AlertCircle, Box, BoxSelect, LayoutGrid, Router,
   Volume2, Unplug, Terminal, Eye, GripVertical, DollarSign, Edit, TrendingUp,
   CheckCircle2, Circle, GitCommit, Scissors, Plug, Focus, Crosshair, 
-  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, BookOpen, ChevronLeft, PlugZap
+  BatteryCharging, DoorOpen, Key, Fingerprint, Unlock, ScanFace, Phone, Bell, Flame, Shield, BookOpen, ChevronLeft, PlugZap, Radio
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -45,6 +45,7 @@ const CATEGORIES = [
       { id: 'cabling-planner', name: 'Cabling Planner', desc: 'Cat6 BOM and printable labels', icon: Network, color: 'text-blue-500' },
       { id: 'rack-builder', name: 'Rack Builder', desc: 'Visual 42U server rack diagram', icon: Server, color: 'text-pink-500' },
       { id: 'ip-tracker', name: 'IP & VLAN Tracker', desc: 'Manage static IPs', icon: Globe, color: 'text-cyan-500' },
+      { id: 'wireless-planner', name: 'Wireless Bridge Link', desc: 'PtP link & Fresnel zone calc', icon: Radio, color: 'text-purple-500' },
     ]
   },
   {
@@ -190,7 +191,8 @@ const defaultState = {
   fireAlarmData: { panel: 'panel4', smoke: 4, heat: 2, mcp: 2, sounder: 2, battery: 2 },
   fenceData: { perimeter: 100, strands: 6, energizer: 'energizer4j', yStandards: 33, htWireRolls: 6, insulators: 2, sirens: 1, earthRods: 1, signs: 1 },
   intruderData: { panel: 'panel4', pir: 0, contact: 0, siren: 1, keypad: 1, remote: 2 },
-  powerData: { camsQty: 4, camsAmp: 0.5, dvrAmp: 2, acLocksQty: 0, acLockAmp: 0.5, additionalAmps: 0 }, // NEW
+  powerData: { camsQty: 4, camsAmp: 0.5, dvrAmp: 2, acLocksQty: 0, acLockAmp: 0.5, additionalAmps: 0 },
+  wirelessData: { distance: 5, frequency: 5.8, antennaGain: 24 }, // NEW
   cabDevices: [], poeCams: 4, poeAps: 2, voltLength: 50, voltAmps: 0.5, runRooms: 5, runFloors: 1,
   wifiRooms: 4, wifiWalls: 2, isInvoice: false, depositPaid: 0,
   calcCams: 4, calcRes: '2MP', calcComp: 'H.265', calcHdd: 1000,
@@ -380,12 +382,11 @@ export default function App() {
   const intruderRemotePrice = getPrice('intruderAlarm', 'remote') * intruderData.remote;
   const intruderTotal = intruderPanelPrice + intruderPirPrice + intruderContactPrice + intruderSirenPrice + intruderKeypadPrice + intruderRemotePrice;
 
-  // Power Calculator Logic
   const powerData = appData.powerData || { camsQty: 4, camsAmp: 0.5, dvrAmp: 2, acLocksQty: 0, acLockAmp: 0.5, additionalAmps: 0 };
   const totalCCTVAmps = (powerData.camsQty * powerData.camsAmp) + powerData.dvrAmp;
   const totalACAmps = (powerData.acLocksQty * powerData.acLockAmp);
   const totalAmps = totalCCTVAmps + totalACAmps + powerData.additionalAmps;
-  const recommendedAmps = totalAmps * 1.2; // 20% headroom
+  const recommendedAmps = totalAmps * 1.2;
 
   const laborPrice = getPrice('labor', 'basic');
   const fuelCost = (appData.fuelDistance / appData.fuelConsumption) * appData.fuelPrice;
@@ -552,6 +553,24 @@ export default function App() {
   };
   const solarCalc = getSolarRequirements();
 
+  // NEW: Wireless Link Calculator Logic
+  const getWirelessLink = () => {
+    const dist = appData.wirelessData?.distance || 5; // km
+    const freq = appData.wirelessData?.frequency || 5.8; // GHz
+    
+    // Free Space Path Loss (FSPL) in dB
+    // Formula: 20*log10(d_km) + 20*log10(f_GHz) + 92.45
+    const fspl = (20 * Math.log10(dist)) + (20 * Math.log10(freq)) + 92.45;
+    
+    // Fresnel Zone Radius at midpoint (meters)
+    // Formula: 8.656 * sqrt(D_km / f_GHz)
+    const fresnelRadius = 8.656 * Math.sqrt(dist / freq);
+    const minClearance = fresnelRadius * 0.6; // 60% clearance rule
+    
+    return { fspl: fspl.toFixed(1), fresnelRadius: fresnelRadius.toFixed(2), minClearance: minClearance.toFixed(2) };
+  };
+  const wirelessCalc = getWirelessLink();
+
   const pinoutT568B = [
     { p: 1, c: 'Orange/White', bg: 'bg-orange-200', text: 'text-orange-900' }, { p: 2, c: 'Orange', bg: 'bg-orange-500', text: 'text-white' },
     { p: 3, c: 'Green/White', bg: 'bg-green-200', text: 'text-green-900' }, { p: 4, c: 'Blue', bg: 'bg-blue-500', text: 'text-white' },
@@ -688,6 +707,86 @@ export default function App() {
                     </TiltCard>
                   );
                 })}
+              </div>
+            </motion.div>
+          )}
+
+          {/* NEW: Wireless Bridge Planner */}
+          {currentView === 'wireless-planner' && (
+            <motion.div key="wireless-planner" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="max-w-5xl mx-auto space-y-6 pb-20">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold tracking-tight">Wireless Bridge Link Planner</h2>
+                  <p className={textMuted}>Calculate Free Space Path Loss and Fresnel Zone clearance.</p>
+                </div>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => setCurrentView('welcome')} className={`px-4 py-2 font-bold rounded-lg flex items-center space-x-2 ${bgButton}`}>
+                  <ArrowRight className="w-4 h-4 rotate-180" /> <span>Back</span>
+                </motion.button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Radio className="w-5 h-5 text-purple-500" /> <span>Link Parameters</span></h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Distance (km)</label>
+                        <input type="number" min="0.1" step="0.1" value={appData.wirelessData?.distance || 5} onChange={e => updateData('wirelessData', { ...appData.wirelessData, distance: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold mb-1 block">Frequency (GHz)</label>
+                        <select value={appData.wirelessData?.frequency || 5.8} onChange={e => updateData('wirelessData', { ...appData.wirelessData, frequency: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`}>
+                          <option value={2.4}>2.4 GHz (Long Range)</option>
+                          <option value={5.2}>5.2 GHz</option>
+                          <option value={5.8}>5.8 GHz (Standard PtP)</option>
+                          <option value={60}>60 GHz (Short Range)</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="text-xs font-bold mb-1 block">Antenna Gain (dBi)</label>
+                        <input type="number" min="0" value={appData.wirelessData?.antennaGain || 24} onChange={e => updateData('wirelessData', { ...appData.wirelessData, antennaGain: Number(e.target.value) })} className={`w-full p-2 rounded border ${bgInput}`} />
+                        <p className="text-xs text-gray-500 mt-1">Typical Dish: 24dBi - 30dBi</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`p-6 rounded-xl border ${bgCard}`}>
+                    <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Activity className="w-5 h-5 text-yellow-500" /> <span>Fresnel Zone Visualization</span></h3>
+                    <div className="relative h-48 bg-gray-200 dark:bg-gray-900 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-700 flex items-center justify-center">
+                      <div className="absolute left-4 bottom-4 w-8 h-8 bg-blue-500 rounded-full shadow-lg z-10 flex items-center justify-center text-white text-xs font-bold">A</div>
+                      <div className="absolute right-4 bottom-4 w-8 h-8 bg-green-500 rounded-full shadow-lg z-10 flex items-center justify-center text-white text-xs font-bold">B</div>
+                      <div className="absolute bottom-8 left-12 right-12 h-1 bg-gray-400 dark:bg-gray-600"></div>
+                      <motion.div 
+                        initial={{ height: 0 }}
+                        animate={{ height: `${(wirelessCalc.fresnelRadius / 15) * 100}px` }} 
+                        transition={{ type: 'spring' }}
+                        className="absolute bottom-8 left-1/2 -translate-x-1/2 w-32 border-t-2 border-dashed border-purple-500 bg-purple-500/20 rounded-t-full"
+                        style={{ maxHeight: '100px' }}
+                      />
+                      <div className="absolute top-2 text-center w-full">
+                        <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-white dark:bg-gray-800 px-2 py-1 rounded-full">Clearance Needed</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-6 rounded-xl border h-fit sticky top-24 ${bgCard}`}>
+                  <h3 className="text-lg font-bold mb-4 flex items-center space-x-2"><Wifi className="w-5 h-5 text-green-500" /> <span>Link Results</span></h3>
+                  <div className={`space-y-4 text-sm ${textMuted}`}>
+                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-blue-50' : 'bg-blue-900/20'}`}>
+                      <p className="text-xs text-gray-500 mb-1">Free Space Path Loss</p>
+                      <p className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">{wirelessCalc.fspl} dB</p>
+                    </div>
+                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-purple-50' : 'bg-purple-900/20'}`}>
+                      <p className="text-xs text-gray-500 mb-1">Fresnel Zone Radius</p>
+                      <p className="text-3xl font-extrabold text-purple-600 dark:text-purple-400">{wirelessCalc.fresnelRadius} m</p>
+                    </div>
+                    <div className={`p-4 rounded-lg text-center ${isLight ? 'bg-green-50' : 'bg-green-900/20'}`}>
+                      <p className="text-xs text-gray-500 mb-1">Minimum Clearance (60%)</p>
+                      <p className="text-3xl font-extrabold text-green-600 dark:text-green-400">{wirelessCalc.minClearance} m</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </motion.div>
           )}
